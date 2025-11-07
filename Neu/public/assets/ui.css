@@ -1,0 +1,70 @@
+/* UI-Base aus preiskalk.html übernommen (Dark/Light) */
+:root {
+  --bg: #0f1220;
+  --panel: #151a2d;
+  --muted: #a0a7c2;
+  --text: #e8ebff;
+  --accent: #5b8cff;
+  --accent-2: #29d39a;
+  --danger: #ff5b7f;
+  --warning: #ffb347;
+  --border: #232942;
+  --chip: #1b2240;
+  --btn-bg: #121731;
+  --input-bg: #0e1330;
+  --shadow: rgba(0,0,0,.25);
+  --glass: rgba(15,18,32,.95);
+  --glass2: rgba(15,18,32,.85);
+}
+[data-theme="light"] {
+  --bg: #eef2f7; --panel: #ffffff; --muted: #475569; --text: #0b1220; --accent: #3b82f6; --accent-2: #16a34a; --danger: #ef476f; --warning: #f59e0b; --border: #e2e8f0; --chip: #f1f5f9; --btn-bg: #f8fafc; --input-bg: #f8fafc; --shadow: rgba(0,0,0,.12); --glass: rgba(255,255,255,.9); --glass2: rgba(255,255,255,.85);
+}
+*{box-sizing:border-box}
+body{margin:0;background: radial-gradient(1200px 800px at 10% -10%, #1a2040 0%, var(--bg) 60%); color: var(--text); font-family: system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial,sans-serif;}
+[data-theme="light"] body{background: linear-gradient(180deg, #f6f8fb 0%, #eef2f7 100%);
+}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px clamp(16px,3vw,32px);border-bottom:1px solid var(--border);position:sticky;top:0;background:linear-gradient(180deg, var(--glass), var(--glass2));backdrop-filter: blur(6px);z-index:5}
+h1{font-size: clamp(18px, 2.4vw, 26px); margin:0; font-weight:700}
+.sub{color:var(--muted); font-weight:500; font-size:.95rem}
+.btn{display:inline-flex; align-items:center; gap:10px; height:38px; padding:0 14px; border-radius:10px; border:1px solid var(--border); background:var(--btn-bg); color:var(--text); cursor:pointer; font-weight:600; transition:.2s ease; user-select:none; white-space:nowrap; font-size:14px}
+.btn:hover{transform:translateY(-1px); box-shadow:0 6px 18px var(--shadow)}
+.btn.primary{background: linear-gradient(180deg, #6da3ff, #4a7bff); border-color:#3f6cf0; color:#071434}
+.btn.green{background: linear-gradient(180deg, #4ee5b6, #29d39a); border-color:#1fb783; color:#07231a}
+.btn.ghost{background:transparent}
+.btn.danger{background: linear-gradient(180deg, #ff8aa2, #ff5b7f); border-color:#f24b72; color:#22070e}
+.btn.warning{background: linear-gradient(180deg, #ffc875, #ffb347); border-color:#f5a623; color:#2a1a05}
+.card{background: linear-gradient(180deg, #121731, #0f142b); border:1px solid var(--border); border-radius:16px; padding:14px; box-shadow:0 10px 30px var(--shadow); margin:12px}
+[data-theme="light"] .card{background:#fff}
+.grid{display:grid; gap:12px}
+.grid.cols-3{grid-template-columns: repeat(3, minmax(0, 1fr))}
+.pill{background:var(--chip); border:1px solid var(--border); padding:4px 10px; border-radius:999px; color:var(--muted); font-weight:600; font-size:.9rem}
+.nav{display:flex; gap:8px; flex-wrap:wrap}
+.link-card{display:flex; align-items:center; justify-content:space-between; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--panel); color:var(--text); text-decoration:none}
+.link-card:hover{transform:translateY(-2px); box-shadow:0 6px 18px var(--shadow)}
+.tab-active{ background: linear-gradient(180deg, #ffe96b, #ffd84a); color:#2a1a05; border-color:#f5a623 }
+
+/* Auftragsmaske – Address Card Layout */
+.address-card .row { display:grid; grid-template-columns: 90px 1fr auto; gap:6px; align-items:center; margin-bottom:6px }
+.address-card .row-land { display:grid; grid-template-columns: 1fr auto; gap:6px; align-items:center; margin-bottom:6px }
+.address-card .row-compact { display:grid; grid-template-columns: 90px 160px 90px 1fr; gap:6px; align-items:center; margin-bottom:6px }
+.address-card .row-wide { display:grid; grid-template-columns: 90px 1fr 90px 60px; gap:6px; align-items:center; margin-bottom:6px }
+.address-card .row-firma { display:grid; grid-template-columns: 90px 1fr auto; gap:6px; align-items:center; margin-bottom:6px }
+.address-card .row-firma2 { display:grid; grid-template-columns: 90px 3fr 1fr; gap:6px; align-items:center; margin-bottom:6px }
+.address-card .row-contact2 { display:grid; grid-template-columns: 1fr 1fr; gap:6px; align-items:center; margin-bottom:6px }
+.contact-pair label{ display:block }
+.contact-pair input{ width:100% }
+.address-card .row-contact { display:grid; grid-template-columns: 90px 160px 1fr; gap:6px; align-items:center; margin-bottom:6px }
+.mini-input { width:80px }
+.small-input { width:160px }
+.wide-input { width:100% }
+.badge-red { display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border-radius:6px; font-size:12px; background:rgba(231,76,60,.18); color:#ffb4ab; border:1px solid rgba(231,76,60,.55) }
+.region-display{font-weight:700; color:#ffb4ab}
+.hidden{display:none}
+/* Hilfs-Layout: gestapelte Felder in einer Grid-Zelle */
+.stack-col{display:flex; flex-direction:column; gap:6px}
+/* Einheitliches Label-Styling für kleine Inline-Labels (z.B. Nr, PLZ) */
+.small{font-size:12px; color:var(--muted); font-weight:600; line-height:1;}
+.address-card .split-input .small{font-size:12px; color:var(--muted); font-weight:600; margin-right:6px; min-width:34px; text-align:right;}
+.badge-red .small{font-size:12px; color:#ffb4ab; font-weight:700; margin-left:6px;}
+.split-input { display:flex; gap:6px; align-items:center }
+.split-input > * { flex:0 0 auto }

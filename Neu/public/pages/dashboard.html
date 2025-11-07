@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Disponenten Dashboard</title>
+  <link rel="stylesheet" href="/assets/ui.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>📊 Disponenten Dashboard</h1>
+      <div class="sub">Aufträge, Packstücke, Fahrerzuordnung</div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="btnTheme">🌙</button>
+      <a class="btn" href="/">🏠 Home</a>
+    </div>
+  </header>
+  <main style="padding: 20px clamp(16px, 3vw, 32px) 120px;">
+    <section class="card">
+      <h2>Filter</h2>
+      <div class="grid cols-3">
+        <div>
+          <label class="small">Fahrer-Nr.</label>
+          <input id="fltFahrer" class="input" placeholder="z. B. 307-1" />
+        </div>
+        <div>
+          <label class="small">Status</label>
+          <select id="fltStatus">
+            <option value="">Alle</option>
+            <option value="offen">offen</option>
+            <option value="unterwegs">unterwegs</option>
+            <option value="zugestellt">zugestellt</option>
+          </select>
+        </div>
+        <div style="align-self:end">
+          <button class="btn" id="btnReload">Aktualisieren</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="auftragList">
+      <h2>Aufträge</h2>
+      <div id="auftraege" class="grid"></div>
+    </section>
+  </main>
+  <script>
+    const THEME_KEY = 'priceCalcTheme';
+    function applyTheme(t){ document.documentElement.setAttribute('data-theme', t); localStorage.setItem(THEME_KEY, t); document.getElementById('btnTheme').textContent = (t==='light')?'☀️':'🌙'; }
+    document.getElementById('btnTheme').onclick = () => { const cur = localStorage.getItem(THEME_KEY)||'dark'; applyTheme(cur==='dark'?'light':'dark'); };
+    applyTheme(localStorage.getItem(THEME_KEY)||'dark');
+
+    async function loadAuftraege(){
+      const fahrer = document.getElementById('fltFahrer').value.trim();
+      const res = await fetch(fahrer?`/api/auftraege?fahrer=${encodeURIComponent(fahrer)}`:'/api/alle-auftraege');
+      const data = await res.json();
+      const wrap = document.getElementById('auftraege');
+      wrap.innerHTML = '';
+      data.forEach(a => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `<div class="pill">#${a.id} • ${a.art||'-'} • ${a.status||'-'}</div>
+        <div style="margin-top:6px">${a.absender_name||'-'} → ${a.empfaenger_name||'-'}</div>
+        <div class="muted" style="margin-top:6px">Fahrer: ${a.fahrer_nummer||'-'} | Gewicht: ${a.gewicht||0} kg | Packstücke: ${a.packstuecke||0}</div>`;
+        wrap.appendChild(div);
+      });
+    }
+    document.getElementById('btnReload').onclick = loadAuftraege;
+    loadAuftraege();
+  </script>
+</body>
+</html>

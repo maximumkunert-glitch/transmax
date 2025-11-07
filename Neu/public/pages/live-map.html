@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live-Karte</title>
+  <link rel="stylesheet" href="/assets/ui.css" />
+  <style>
+    #map { width: 100%; height: 70vh; border:1px solid var(--border); border-radius:16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🗺️ Live-Karte</h1>
+      <div class="sub">Einfache Ansicht mit ORS-Match Proxy</div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="btnTheme">🌙</button>
+      <a class="btn" href="/">🏠 Home</a>
+    </div>
+  </header>
+  <main style="padding: 20px clamp(16px, 3vw, 32px) 120px;">
+    <section class="card">
+      <h2>Koordinaten hochladen</h2>
+      <div class="grid cols-3">
+        <div>
+          <label class="small">JSON Koordinaten [lng,lat]</label>
+          <textarea id="coords" placeholder="[[8.68,49.40],[8.69,49.41],...]" style="min-height:100px"></textarea>
+        </div>
+        <div style="align-self:end">
+          <button class="btn" id="btnMatch">ORS Match</button>
+        </div>
+      </div>
+      <div id="resp" class="muted" style="margin-top:10px"></div>
+    </section>
+    <section class="card">
+      <h2>Karte</h2>
+      <div id="map"></div>
+    </section>
+  </main>
+  <script>
+    const THEME_KEY = 'priceCalcTheme';
+    function applyTheme(t){ document.documentElement.setAttribute('data-theme', t); localStorage.setItem(THEME_KEY, t); document.getElementById('btnTheme').textContent = (t==='light')?'☀️':'🌙'; }
+    document.getElementById('btnTheme').onclick = () => { const cur = localStorage.getItem(THEME_KEY)||'dark'; applyTheme(cur==='dark'?'light':'dark'); };
+    applyTheme(localStorage.getItem(THEME_KEY)||'dark');
+
+    // Simple ORS Match call
+    document.getElementById('btnMatch').onclick = async () => {
+      try {
+        const coords = JSON.parse(document.getElementById('coords').value.trim());
+        const r = await fetch('/api/ors/match', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ coordinates: coords }) });
+        const txt = await r.text();
+        document.getElementById('resp').textContent = txt;
+      } catch (e) { document.getElementById('resp').textContent = 'Fehler: ' + e.message; }
+    };
+  </script>
+</body>
+</html>

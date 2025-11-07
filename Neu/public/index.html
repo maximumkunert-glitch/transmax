@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KEPSys – Neue Version</title>
+  <link rel="stylesheet" href="/assets/ui.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>⚡ KEPSys – Neue Version</h1>
+      <div class="sub">Komplettes KEP System • Stil basiert auf Preiskalkulation PRO</div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="btnTheme">🌙</button>
+      <a class="btn" href="/preiskalk.html">🧮 Preiskalkulation</a>
+      <a class="btn" href="/pages/aufgaben.html">📋 Aufgaben</a>
+      <a class="btn" href="/pages/dashboard.html">📊 Dashboard</a>
+      <a class="btn" href="/pages/auftrag.html">📄 Auftragsmaske</a>
+      <a class="btn" href="/pages/live-map.html">🗺️ Live-Karte</a>
+      <a class="btn" href="/passwort.html">🔐 Passwortsafe</a>
+    </div>
+  </header>
+
+  <main style="padding: 20px clamp(16px, 3vw, 32px) 120px;">
+    <div class="grid cols-3">
+      <a class="link-card" href="/preiskalk.html">
+        <div>
+          <div class="pill">Kalkulation</div>
+          <div style="margin-top:6px;">Preise, Zuschläge, Vorlagen, PDF/CSV Export</div>
+        </div>
+        <div>➡️</div>
+      </a>
+      <a class="link-card" href="/pages/aufgaben.html">
+        <div>
+          <div class="pill">CRM Aufgaben</div>
+          <div style="margin-top:6px;">Gruppierung, Filter, Drucken</div>
+        </div>
+        <div>➡️</div>
+      </a>
+      <a class="link-card" href="/pages/dashboard.html">
+        <div>
+          <div class="pill">Disponenten Dashboard</div>
+          <div style="margin-top:6px;">Aufträge, Packstücke, Fahrerzuordnung</div>
+        </div>
+        <div>➡️</div>
+      </a>
+      <a class="link-card" href="/pages/live-map.html">
+        <div>
+          <div class="pill">Live-Karte</div>
+          <div style="margin-top:6px;">GPS, ORS Match, Ziele & Routen</div>
+        </div>
+        <div>➡️</div>
+      </a>
+      <a class="link-card" href="/passwort.html">
+        <div>
+          <div class="pill">Passwortsafe</div>
+          <div style="margin-top:6px;">Lokaler Tresor, Import/Export</div>
+        </div>
+        <div>➡️</div>
+      </a>
+    </div>
+  </main>
+
+  <script>
+    const THEME_KEY = 'priceCalcTheme';
+    function applyTheme(t){
+      document.documentElement.setAttribute('data-theme', t);
+      const b = document.getElementById('btnTheme');
+      if (b) b.textContent = (t === 'light') ? '☀️' : '🌙';
+      localStorage.setItem(THEME_KEY, t);
+    }
+    function toggleTheme(){
+      const cur = localStorage.getItem(THEME_KEY) || 'dark';
+      const next = (cur === 'dark') ? 'light' : 'dark';
+      applyTheme(next);
+    }
+    document.getElementById('btnTheme').onclick = toggleTheme;
+    applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+  </script>
+</body>
+</html>

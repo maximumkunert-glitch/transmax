@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Aufgaben – Proforma Match (Gruppierte Sidebar + globales Taskboard + Drucken)</title>
+<style>
+  :root{
+    --bg:#0b1020; --card:#121833; --ink:#eaf0ff; --muted:#9cb1ff; --line:#2a3566; --accent:#85a4ff;
+    --ok:#2ecc71; --warn:#f39c12; --danger:#e74c3c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial;
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;}
+  .app{display:flex; min-height:100vh}
+
+  /* ===== Sidebar ===== */
+  aside.nav{
+    flex:0 0 340px; display:flex; flex-direction:column; gap:14px; padding:18px;
+    background:var(--card); border-right:1px solid var(--line); box-shadow:0 8px 32px rgba(0,0,0,.25);
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.3px}
+  .brand .dot{width:10px;height:10px;border-radius:999px;background:var(--ok); box-shadow:0 0 0 6px rgba(46,204,113,.12)}
+  .nav-actions{display:flex; gap:8px; flex-wrap:wrap}
+  .btn{border:1px solid var(--line); background:#172043; color:var(--ink); padding:10px 14px; border-radius:12px; cursor:pointer; transition:transform .06s ease,opacity .2s}
+  .btn:hover{transform:translateY(-1px)}
+  .primary{background:linear-gradient(180deg,#3c58ff,#2c41c7); border-color:transparent}
+  .muted{background:#121a3a}
+
+  .search{display:flex; gap:8px; align-items:center; background:#0f1530; border:1px solid var(--line); padding:8px 10px; border-radius:10px}
+  .search input{outline:0; border:0; background:transparent; color:var(--ink); width:100%}
+
+  .quick{display:flex; gap:8px; flex-wrap:wrap}
+  .pill{border:1px solid var(--line); background:#172043; color:var(--ink); border-radius:999px; padding:6px 10px; cursor:pointer; font-size:12px}
+  .pill.active{outline:2px solid rgba(133,164,255,.35)}
+
+  .stats{display:flex; gap:6px; flex-wrap:wrap}
+  .badge{display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:999px; font-size:11px; border:1px solid var(--line); white-space:nowrap}
+  .badge.total{background:#121a3a}
+  .badge.open{ background:rgba(133,164,255,.15); border-color:rgba(133,164,255,.55); color:#cddbff}
+  .badge.over{ background:rgba(231,76,60,.18);  border-color:rgba(231,76,60,.65);  color:#ffb4ab}
+
+  .list{margin-top:6px; overflow:auto; flex:1; border-radius:12px; background:#0f1530; border:1px solid var(--line)}
+  .group{border-bottom:1px solid var(--line)}
+  .group-header{
+    display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; cursor:pointer; user-select:none; background:#0f1530;
+  }
+  .gh-left{display:flex; align-items:center; gap:10px}
+  .gh-title{font-weight:700}
+  .gh-badges{display:flex; gap:6px}
+  .chev{transition:transform .2s ease}
+  .collapsed .chev{transform:rotate(-90deg)}
+  .group-body{padding:0 8px 8px}
+  .task-item{padding:8px; border:1px solid var(--line); border-radius:10px; margin:8px 4px 0; background:#121a3a}
+  .task-row{display:grid; grid-template-columns:auto 1fr auto; gap:8px; align-items:center}
+  .task-row .title{font-weight:600; line-height:1.3; cursor:pointer}
+  .task-item.done{opacity:.6}
+  .task-bottom{display:flex; gap:8px; align-items:center; margin-top:6px; font-size:12px; color:var(--muted)}
+
+  .prio{display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:999px; font-size:11px; border:1px solid var(--line); white-space:nowrap}
+  .prio.low  { background:rgba(46,204,113,.15); border-color:rgba(46,204,113,.6); color:#b7f7d3 }
+  .prio.med  { background:rgba(243,156,18,.15); border-color:rgba(243,156,18,.65); color:#ffd59b }
+  .prio.high { background:rgba(231,76,60,.18);  border-color:rgba(231,76,60,.65);  color:#ffb4ab }
+  .duechip{display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:999px; font-size:11px; border:1px solid var(--line)}
+  .due-over{background:rgba(231,76,60,.18); border-color:rgba(231,76,60,.65); color:#ffb4ab}
+  .due-today{background:rgba(243,156,18,.15); border-color:rgba(243,156,18,.65); color:#ffd59b}
+  .due-future{background:rgba(133,164,255,.15); border-color:rgba(133,164,255,.55); color:#cddbff}
+
+  /* ===== Main ===== */
+  main{flex:1; display:flex; flex-direction:column; gap:14px; padding:18px}
+  .header{
+    background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px;
+    box-shadow:0 8px 32px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:space-between; gap:16px
+  }
+  .title{margin:.2rem 0 0 0; font-size:20px; letter-spacing:.3px}
+  .sub{color:var(--muted); font-size:12px}
+  .controls{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+
+  .grid{display:grid; grid-template-columns:1fr; gap:14px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow:0 8px 32px rgba(0,0,0,.25)}
+  .card h3{margin:0 0 12px 0; font-size:15px; letter-spacing:.2px}
+
+  .newtask{display:grid; grid-template-columns:1.2fr 150px 150px 160px auto; gap:10px; align-items:end}
+  .newtask-note{grid-column:1 / -1; margin-top:8px}
+  label{display:block; font-size:12px; color:var(--muted); margin:0 0 6px}
+  input[type="text"], input[type="date"], select, textarea{
+    width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+    background:#0f1530; color:var(--ink); outline:none
+  }
+  textarea{min-height:80px; resize:vertical}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(133,164,255,.15)}
+
+  button{border:1px solid var(--line); background:#172043; color:var(--ink); padding:10px 14px; border-radius:12px; cursor:pointer; transition:transform .06s ease,opacity .2s}
+  button:hover{transform:translateY(-1px)}
+  .primary{background:linear-gradient(180deg,#3c58ff,#2c41c7); border-color:transparent}
+  .danger{background:linear-gradient(180deg,#e74c3c,#c0392b); border-color:transparent}
+
+  .task{
+    position:relative;
+    border:1px solid var(--line); border-radius:12px; padding:12px 12px 12px 16px;
+    display:grid; grid-template-columns:1.2fr 150px 150px 160px 90px; gap:10px; align-items:center; margin-bottom:10px;
+    background:#0f1530; box-shadow:0 6px 18px rgba(0,0,0,.25);
+    scroll-margin-top: 90px;
+  }
+  .task .leftbar{position:absolute; left:0; top:0; bottom:0; width:6px; border-top-left-radius:12px; border-bottom-left-radius:12px;}
+  .leftbar.low{ background:linear-gradient(180deg, rgba(46,204,113,.95), rgba(46,204,113,.55)) }
+  .leftbar.med{ background:linear-gradient(180deg, rgba(243,156,18,.95), rgba(243,156,18,.55)) }
+  .leftbar.high{background:linear-gradient(180deg, rgba(231,76,60,.95),  rgba(231,76,60,.55)) }
+  .task .title{font-weight:700; font-size:15px; letter-spacing:.2px; display:flex; flex-direction:column; gap:8px}
+  .task .title > .row{display:flex; align-items:center; gap:8px}
+  .task .title input{width:100%}
+  .task .tasknote{
+    width:100%; min-height:44px; resize:vertical;
+    border:1px solid var(--line); border-radius:10px; padding:8px 10px;
+    background:#0f1530; color:#cfe2ff;
+  }
+  .task.done{opacity:.6}
+
+  .duechip{display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:12px; border:1px solid var(--line)}
+  .due-over{background:rgba(231,76,60,.18); border-color:rgba(231,76,60,.65); color:#ffb4ab; animation:pulse 1.2s infinite}
+  .due-today{background:rgba(243,156,18,.15); border-color:rgba(243,156,18,.65); color:#ffd59b}
+  .due-future{background:rgba(133,164,255,.15); border-color:rgba(133,164,255,.55); color:#cddbff}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(231,76,60,.4)}70%{box-shadow:0 0 0 8px rgba(231,76,60,0)}100%{box-shadow:0 0 0 0 rgba(231,76,60,0)}}
+
+  .footer{display:flex; justify-content:flex-end; gap:10px; color:var(--muted); margin-top:6px}
+  .highlight{animation: hi 1.2s ease}
+  @keyframes hi{0%{box-shadow:0 0 0 0 rgba(133,164,255,.7)}100%{box-shadow:0 0 0 12px rgba(133,164,255,0)}}
+
+  @media (max-width:1180px){
+    aside.nav{flex-basis:86px; padding:14px}
+    .brand span{display:none}
+    .quick,.search,.stats{display:none}
+  }
+  @media (max-width:1100px){
+    .newtask{grid-template-columns:1fr 1fr 1fr 1fr auto}
+    .task{grid-template-columns:1fr 1fr 1fr 1fr 90px}
+  }
+  @media (max-width:800px){
+    .newtask{grid-template-columns:1fr 1fr}
+    .task{grid-template-columns:1fr 1fr}
+  }
+
+  /* ===== Print Modal ===== */
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:999}
+  .overlay.show{display:flex}
+  .modal{width:min(980px,92vw); max-height:90vh; overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:0 14px 48px rgba(0,0,0,.45)}
+  .modal header{display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--line)}
+  .modal .content{padding:14px 16px; display:grid; grid-template-columns:300px 1fr; gap:16px}
+  .modal h3{margin:0; font-size:16px}
+  .modal .field{margin-bottom:10px}
+  .modal label{display:block; font-size:12px; color:var(--muted); margin:0 0 6px}
+  .modal input[type="date"]{width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#0f1530; color:var(--ink); outline:none}
+  .modal .actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+  .modal .list{border:1px solid var(--line); border-radius:12px; background:#0f1530; padding:6px; max-height:50vh; overflow:auto}
+  .modal .row{display:grid; grid-template-columns:auto 1fr auto; gap:8px; align-items:center; padding:6px 8px; border-bottom:1px solid var(--line)}
+  .modal .row:last-child{border-bottom:0}
+  .modal .muted{color:var(--muted); font-size:12px}
+
+  .btn-ghost{background:#121a3a; border:1px solid var(--line); padding:8px 10px; border-radius:10px; color:var(--ink); cursor:pointer}
+  .btn-ghost:hover{transform:translateY(-1px)}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== Sidebar ===== -->
+  <aside class="nav">
+    <div class="brand">
+      <div class="dot"></div><span>Aufgaben</span>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn primary" id="jumpNew">+ Neue Aufgabe</button>
+      <button class="btn" id="openPrint">🖨️ Drucken</button>
+    </div>
+
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.3-4.3M10 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="q_side" placeholder="Suchen in Titel/Kunde…" />
+    </div>
+
+    <div class="quick">
+      <button class="pill active" data-filter-side="all">Alle</button>
+      <button class="pill" data-filter-side="open">Offen</button>
+      <button class="pill" data-filter-side="today">Heute</button>
+      <button class="pill" data-filter-side="overdue">Überfällig</button>
+      <button class="pill" data-filter-side="nocus">Ohne Kunden</button>
+    </div>
+
+    <div class="stats" id="sideStats"></div>
+    <div class="list" id="taskList"></div>
+  </aside>
+
+  <!-- ===== Main ===== -->
+  <main>
+    <section class="header">
+      <div>
+        <div class="sub">CRM</div>
+        <h1 class="title">Aufgaben</h1>
+      </div>
+      <div class="controls">
+        <button class="pill active" data-filter="all">Alle</button>
+        <button class="pill" data-filter="open">Offen</button>
+        <button class="pill" data-filter="today">Heute</button>
+        <button class="pill" data-filter="overdue">Überfällig</button>
+        <button class="pill" data-filter="nocus">Ohne Kunden</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <!-- Neuer Task -->
+      <section class="card" id="newTaskCard">
+        <h3>Neue Aufgabe</h3>
+        <div class="newtask">
+          <div>
+            <label>Titel</label>
+            <input id="nt_title" type="text" placeholder="z. B. Abholvertrag senden" />
+          </div>
+          <div>
+            <label>Fällig am</label>
+            <input id="nt_due" type="date" />
+          </div>
+          <div>
+            <label>Priorität</label>
+            <select id="nt_prio">
+              <option value="low">Niedrig</option>
+              <option value="med" selected>Mittel</option>
+              <option value="high">Hoch</option>
+            </select>
+          </div>
+          <div>
+            <label>Zugeordnet zu</label>
+            <select id="nt_customer"></select>
+          </div>
+          <div>
+            <button class="primary" id="nt_add">+ Aufgabe</button>
+          </div>
+          <div class="newtask-note">
+            <label>Notiz</label>
+            <textarea id="nt_note" placeholder="Details, Ansprechpartner, Links…"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Liste -->
+      <section class="card">
+        <h3>Alle Aufgaben</h3>
+        <div id="tasksWrap" style="margin-top:10px"></div>
+        <div class="footer">
+          <span id="metaInfo">0 Aufgaben</span>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<!-- ===== Print Modal ===== -->
+<div class="overlay" id="printOverlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="printTitle">
+    <header>
+      <h3 id="printTitle">Aufgaben drucken</h3>
+      <div class="actions">
+        <button class="btn-ghost" id="closePrint">Schließen</button>
+        <button class="btn primary" id="doPrint">Vorschau & Drucken</button>
+      </div>
+    </header>
+    <div class="content">
+      <div>
+        <div class="field">
+          <label>Nach Datum filtern</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px">
+            <input type="date" id="pf_from" />
+            <input type="date" id="pf_to" />
+          </div>
+          <div class="actions" style="margin-top:8px">
+            <button class="btn-ghost" id="pf_today">Heute</button>
+            <button class="btn-ghost" id="pf_clear_dates">Datum leeren</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Auswahl</label>
+          <div class="actions">
+            <button class="btn-ghost" id="pf_select_visible">Von aktuellem Filter übernehmen</button>
+            <button class="btn-ghost" id="pf_select_all">Alle markieren</button>
+            <button class="btn-ghost" id="pf_select_none">Leeren</button>
+          </div>
+          <p class="muted" style="margin-top:8px">Hinweis: Wenn mindestens eine Aufgabe unten angehakt ist, wird **diese Auswahl** gedruckt. Sonst gelten die Datumsfelder (Von/Bis).</p>
+        </div>
+      </div>
+      <div>
+        <div class="list" id="pf_list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Storage Keys ===== */
+const LS_CUSTOMERS = 'kunden_v1';
+const LS_LOOSE = 'kunden_loose_tasks_v1';
+const LS_GROUP_STATE = 'aufgaben_sidebar_groups_v1';
+
+/* ===== Helpers ===== */
+const $ = sel => document.querySelector(sel);
+const el = (tag, props={}, children=[]) => {
+  const n = document.createElement(tag);
+  Object.entries(props).forEach(([k,v])=>{
+    if(k==='class') n.className=v;
+    else if(k.startsWith('on') && typeof v==='function') n.addEventListener(k.substring(2), v);
+    else if(k==='html') n.innerHTML=v;
+    else n.setAttribute(k,v);
+  });
+  (Array.isArray(children)?children:[children]).filter(Boolean).forEach(c=>n.appendChild(typeof c==='string'?document.createTextNode(c):c));
+  return n;
+};
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+/* Date helpers */
+function todayStr(){
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+/* returns (b - a) in whole days */
+function dateDiffDays(a,b){
+  if(!a || !b) return null;
+  const da = new Date(a+'T00:00:00');
+  const db = new Date(b+'T00:00:00');
+  return Math.round((db - da)/86400000);
+}
+function isOverdue(due){ return !!due && dateDiffDays(todayStr(), due) < 0; }
+function isToday(due){ return !!due && dateDiffDays(todayStr(), due) === 0; }
+function dueState(due){
+  if(!due) return {state:'none', label:'ohne Termin'};
+  const delta = dateDiffDays(todayStr(), due); // due - today
+  if(delta > 0) return {state:'future', label:`in ${delta} Tag${delta===1?'':'en'}`};
+  if(delta === 0) return {state:'today', label:'Heute'};
+  return {state:'over', label:`überfällig seit ${Math.abs(delta)} Tag${Math.abs(delta)===1?'':'en'}`};
+}
+const prioClass = v => v==='high'?'high':(v==='low'?'low':'med');
+function prioLabel(v){ return v==='high'?'Hoch':(v==='low'?'Niedrig':'Mittel'); }
+function fmtDate(d){ if(!d) return '—'; const [y,m,da]=d.split('-'); return `${da}.${m}.${y}`; }
+
+/* ===== State ===== */
+let state = {
+  customers: loadCustomers(),
+  loose: loadLoose(),
+  filter: 'all',
+  query: '',
+  sideFilter: 'all',
+  sideQuery: '',
+  groupCollapsed: loadGroupState(),
+  printSelection: new Set() // ids, manuelle Auswahl
+};
+
+function loadCustomers(){ try { return JSON.parse(localStorage.getItem(LS_CUSTOMERS)) || [] } catch(e){ return [] } }
+function saveCustomers(){ localStorage.setItem(LS_CUSTOMERS, JSON.stringify(state.customers)); }
+function loadLoose(){ try { const v = JSON.parse(localStorage.getItem(LS_LOOSE)); return Array.isArray(v)?v:[] } catch(e){ return [] } }
+function saveLoose(){ localStorage.setItem(LS_LOOSE, JSON.stringify(state.loose)); }
+function loadGroupState(){ try { return JSON.parse(localStorage.getItem(LS_GROUP_STATE)) || {} } catch(e){ return {} } }
+function saveGroupState(){ localStorage.setItem(LS_GROUP_STATE, JSON.stringify(state.groupCollapsed)); }
+
+/* ===== Aggregation ===== */
+function allTasks(){
+  const rows = [];
+  state.customers.forEach(c=>{ (c.tasks||[]).forEach(t=> rows.push({...t, note:t.note||'', customerId:c.id, source:'customer'})); });
+  state.loose.forEach(t=> rows.push({...t, note:t.note||'', customerId:null, source:'loose'}));
+  return rows;
+}
+function customerName(id){
+  if(id===null || id===undefined) return '(ohne Kunden)';
+  const c = state.customers.find(x=>x.id===id);
+  return c?.company || '(ohne Firmenname)';
+}
+
+/* ===== New Task ===== */
+function fillCustomerDropdown(){
+  const sel = $('#nt_customer');
+  sel.innerHTML = '';
+  sel.append(el('option',{value:''},'(ohne Kunden)'));
+  state.customers.slice().sort((a,b)=> (a.company||'').localeCompare(b.company||'')).forEach(c=>{
+    sel.append(el('option',{value:c.id}, c.company||'(ohne Firmenname)'));
+  });
+}
+$('#nt_add').addEventListener('click', ()=>{
+  const title = $('#nt_title').value.trim();
+  const note  = $('#nt_note').value.trim();
+  const due = $('#nt_due').value || '';
+  const priority = $('#nt_prio').value || 'med';
+  const customerId = $('#nt_customer').value || null;
+  if(!title){ alert('Bitte einen Aufgabentitel eingeben.'); return; }
+  const t = { id: uid(), title, note, due, priority, status:'open' };
+  if(customerId){
+    const c = state.customers.find(x=>x.id===customerId);
+    if(!c){ alert('Ausgewählter Kunde nicht gefunden.'); return; }
+    c.tasks = c.tasks || [];
+    c.tasks.push(t);
+    saveCustomers();
+  }else{
+    state.loose.push(t);
+    saveLoose();
+  }
+  $('#nt_title').value=''; $('#nt_note').value=''; $('#nt_due').value=''; $('#nt_prio').value='med'; $('#nt_customer').value='';
+  renderAll();
+});
+$('#jumpNew').addEventListener('click', ()=>{
+  document.getElementById('newTaskCard').scrollIntoView({behavior:'smooth', block:'start'});
+  $('#nt_title').focus();
+});
+
+/* ===== Sort & Filter ===== */
+function sortForDisplay(list){
+  const orderStatus = {open:0, doing:1, done:2};
+  function score(t){
+    const st = t.status||'open';
+    const due = t.due || '';
+    const isDone = st==='done';
+    const dueCmp = due? new Date(due) : new Date('9999-12-31');
+    const overdue = isOverdue(due) && !isDone ? -1 : 0;
+    const todayFlag = isToday(due) && !isDone ? -0.5 : 0;
+    return [overdue, todayFlag, orderStatus[st] ?? 1, dueCmp];
+  }
+  return list.slice().sort((a,b)=>{
+    const A = score(a), B = score(b);
+    for(let i=0;i<A.length;i++){
+      if(A[i]<B[i]) return -1;
+      if(A[i]>B[i]) return 1;
+    }
+    return 0;
+  });
+}
+function passFilter(t, filter){
+  if(filter==='open') return t.status!=='done';
+  if(filter==='today') return (t.status!=='done') && isToday(t.due);
+  if(filter==='overdue') return (t.status!=='done') && isOverdue(t.due);
+  if(filter==='nocus') return !t.customerId;
+  return true;
+}
+function passQuery(t, q){
+  if(!q) return true;
+  const custName = t.customerId ? (state.customers.find(c=>c.id===t.customerId)?.company||'') : '';
+  return (t.title||'').toLowerCase().includes(q)
+      || (t.note||'').toLowerCase().includes(q)
+      || custName.toLowerCase().includes(q);
+}
+
+/* ===== Persist helpers ===== */
+function updateTask(row){
+  if(row.source==='customer'){
+    const c = state.customers.find(x=>x.id===row.customerId);
+    if(!c) return;
+    const i = (c.tasks||[]).findIndex(x=>x.id===row.id);
+    if(i<0) return;
+    c.tasks[i] = { id: row.id, title: row.title, note: row.note||'', due: row.due||'', priority: row.priority||'med', status: row.status||'open' };
+    saveCustomers();
+  }else{
+    const i = state.loose.findIndex(x=>x.id===row.id);
+    if(i<0) return;
+    state.loose[i] = { id: row.id, title: row.title, note: row.note||'', due: row.due||'', priority: row.priority||'med', status: row.status||'open' };
+    saveLoose();
+  }
+  renderSidebar(); renderPrintList();
+}
+function deleteTask(row){
+  if(row.source==='customer'){
+    const c = state.customers.find(x=>x.id===row.customerId);
+    if(!c) return;
+    c.tasks = (c.tasks||[]).filter(x=>x.id!==row.id);
+    saveCustomers();
+  }else{
+    state.loose = state.loose.filter(x=>x.id!==row.id);
+    saveLoose();
+  }
+  state.printSelection.delete(row.id);
+  renderAll();
+}
+function moveTask(row, newCustomerId){
+  deleteTask(row);
+  const t = { id: row.id, title: row.title, note: row.note||'', due: row.due||'', priority: row.priority||'med', status: row.status||'open' };
+  if(newCustomerId){
+    const c = state.customers.find(x=>x.id===newCustomerId);
+    c.tasks = c.tasks || [];
+    c.tasks.push(t);
+    saveCustomers();
+  }else{
+    state.loose.push(t);
+    saveLoose();
+  }
+  renderAll();
+}
+
+/* ===== Sidebar rendering (grouped) ===== */
+function sidebarCounts(items){
+  const total = items.length;
+  const open = items.filter(t=>t.status!=='done').length;
+  const over = items.filter(t=>t.status!=='done' && isOverdue(t.due)).length;
+  return {total, open, over};
+}
+function groupByCustomer(items){
+  const groups = new Map();
+  const idToName = (id)=>{
+    if(id===null) return '(ohne Kunden)';
+    const c = state.customers.find(x=>x.id===id);
+    return c?.company || '(ohne Firmenname)';
+  };
+  items.forEach(t=>{
+    const key = t.customerId ?? null;
+    if(!groups.has(key)) groups.set(key, {name: idToName(key), items: []});
+    groups.get(key).items.push(t);
+  });
+  return Array.from(groups.entries()).sort((a,b)=>{
+    const an = a[1].name.toLowerCase(), bn = b[1].name.toLowerCase();
+    if(an==='(ohne kunden)') return 1;
+    if(bn==='(ohne kunden)') return -1;
+    return an.localeCompare(bn);
+  });
+}
+function renderSidebar(){
+  const list = $('#taskList');
+  list.innerHTML = '';
+
+  let items = sortForDisplay(allTasks())
+    .filter(t=>passFilter(t, state.sideFilter))
+    .filter(t=>passQuery(t, state.sideQuery));
+
+  const s = sidebarCounts(items);
+  $('#sideStats').innerHTML = `
+    <span class="badge total">Gesamt: ${s.total}</span>
+    <span class="badge open">Offen: ${s.open}</span>
+    <span class="badge over">Überfällig: ${s.over}</span>
+  `;
+
+  const groups = groupByCustomer(items);
+  groups.forEach(([cid, group])=>{
+    const collapsed = !!state.groupCollapsed[(cid??'null')];
+    const gEl = el('div',{class:'group'+(collapsed?' collapsed':'')});
+    const counts = sidebarCounts(group.items);
+    const hdr = el('div',{class:'group-header'});
+    const left = el('div',{class:'gh-left'});
+    const chev = el('span',{class:'chev'}, '▾');
+    const title = el('span',{class:'gh-title'}, group.name);
+    left.append(chev, title);
+    const right = el('div',{class:'gh-badges'});
+    right.innerHTML = `
+      <span class="badge open" title="Offen">${counts.open}</span>
+      <span class="badge over" title="Überfällig">${counts.over}</span>
+    `;
+    hdr.append(left,right);
+    hdr.addEventListener('click', ()=>{
+      const key = (cid??'null');
+      state.groupCollapsed[key] = !state.groupCollapsed[key];
+      saveGroupState();
+      renderSidebar();
+    });
+
+    const body = el('div',{class:'group-body', style: collapsed?'display:none':''});
+
+    group.items.forEach(row=>{
+      const pr = row.priority||'med';
+      const dS = dueState(row.due||'');
+      const dueCls = dS.state==='over'?'due-over':(dS.state==='today'?'due-today':'due-future');
+
+      const item = el('div',{class:'task-item'+(row.status==='done'?' done':''), id:`side-${row.id}`});
+      const top = el('div',{class:'task-row'});
+      const cb = el('input',{type:'checkbox'});
+      cb.checked = row.status==='done';
+      cb.addEventListener('change', ()=>{
+        row.status = cb.checked ? 'done' : 'open';
+        updateTask(row);
+        renderSidebar(); renderTasks();
+      });
+
+      const title = el('div',{class:'title'}, row.title||'(ohne Titel)');
+      title.addEventListener('click', ()=>{
+        const elMain = document.getElementById('task-'+row.id);
+        if(elMain){
+          elMain.classList.add('highlight');
+          elMain.scrollIntoView({behavior:'smooth', block:'center'});
+          setTimeout(()=>elMain.classList.remove('highlight'), 1200);
+        }
+      });
+
+      const right = el('div',{class:'right', html: `
+        <span class="prio ${prioClass(pr)}">${prioLabel(pr)}</span>
+      `});
+
+      top.append(cb, title, right);
+
+      const bottom = el('div',{class:'task-bottom'});
+      const due = el('span',{class:'duechip '+dueCls}, dS.label);
+      bottom.append(due);
+
+      item.append(top, bottom);
+      body.append(item);
+    });
+
+    gEl.append(hdr, body);
+    list.append(gEl);
+  });
+}
+
+/* ===== Main list rendering ===== */
+function renderTasks(){
+  const wrap = $('#tasksWrap');
+  wrap.innerHTML = '';
+
+  const customerOptionsHTML = (()=>{
+    const opts = ['<option value="">(ohne Kunden)</option>'];
+    state.customers.slice().sort((a,b)=> (a.company||'').localeCompare(b.company||'')).forEach(c=>{
+      opts.push(`<option value="${c.id}">${(c.company||'(ohne Firmenname)')}</option>`);
+    });
+    return opts.join('');
+  })();
+
+  let items = allTasks()
+    .filter(t=>passFilter(t, state.filter))
+    .filter(t=>passQuery(t, state.query));
+  items = sortForDisplay(items);
+
+  items.forEach(row=>{
+    const pr = row.priority||'med';
+    const dS = dueState(row.due||'');
+    const dueCls = dS.state==='over'?'due-over':(dS.state==='today'?'due-today':'due-future');
+
+    const n = el('div',{class:'task'+(row.status==='done'?' done':''), id:`task-${row.id}`});
+    n.append(el('div',{class:'leftbar '+prioClass(pr)}));
+
+    const title = el('div',{class:'title'});
+    const titleRow = el('div',{class:'row'});
+    const inputTitle = el('input',{type:'text', value:row.title, oninput:e=>{row.title=e.target.value; updateTask(row);}});
+    titleRow.append('🗒️', inputTitle);
+    const noteArea = el('textarea',{class:'tasknote', placeholder:'Notiz…'});
+    noteArea.value = row.note || '';
+    noteArea.addEventListener('input', e=>{ row.note = e.target.value; updateTask(row); });
+    title.append(titleRow, noteArea);
+
+    const dueWrap = el('div');
+    const inputDue = el('input',{type:'date', value:row.due||'', oninput:e=>{row.due=e.target.value; updateTask(row); renderSidebar(); renderTasks();}});
+    dueWrap.append(inputDue);
+
+    const prio = el('select',{onchange:e=>{row.priority=e.target.value; updateTask(row); renderSidebar(); renderTasks();}});
+    prio.innerHTML = `
+      <option value="low"${pr==='low'?' selected':''}>Niedrig</option>
+      <option value="med"${pr==='med'?' selected':''}>Mittel</option>
+      <option value="high"${pr==='high'?' selected':''}>Hoch</option>`;
+
+    const assign = el('select',{onchange:e=>{
+      const newCid = e.target.value || null;
+      if(newCid=== (row.customerId||'')) return;
+      moveTask(row, newCid);
+    }});
+    assign.innerHTML = customerOptionsHTML;
+    assign.value = row.customerId || '';
+
+    const badge = el('span',{class:'duechip '+dueCls}, dS.label);
+    const status = el('select',{onchange:e=>{row.status=e.target.value; updateTask(row); renderSidebar(); renderTasks();}});
+    status.innerHTML = `
+      <option value="open"${row.status==='open'?' selected':''}>Offen</option>
+      <option value="doing"${row.status==='doing'?' selected':''}>In Arbeit</option>
+      <option value="done"${row.status==='done'?' selected':''}>Erledigt</option>`;
+
+    const del = el('button',{class:'muted', onclick:()=>{ if(confirm('Aufgabe löschen?')){ deleteTask(row); } }},'Entfernen');
+
+    n.append(title, dueWrap, prio, assign, badge, status, del);
+    wrap.append(n);
+  });
+
+  $('#metaInfo').textContent = `${items.length} Aufgaben angezeigt`;
+}
+
+/* ===== Print Modal logic ===== */
+const overlay = $('#printOverlay');
+$('#openPrint').addEventListener('click', ()=>{ overlay.classList.add('show'); renderPrintList(); });
+$('#closePrint').addEventListener('click', ()=>{ overlay.classList.remove('show'); });
+
+function renderPrintList(){
+  const list = $('#pf_list');
+  if(!overlay.classList.contains('show')) return;
+  list.innerHTML = '';
+  // Always show the full list (sorted), checkboxes reflect state.printSelection
+  const items = sortForDisplay(allTasks());
+  items.forEach(t=>{
+    const row = el('div',{class:'row'});
+    const cb = el('input',{type:'checkbox'});
+    cb.checked = state.printSelection.has(t.id);
+    cb.addEventListener('change', ()=>{ 
+      cb.checked ? state.printSelection.add(t.id) : state.printSelection.delete(t.id);
+    });
+    const label = el('div',{}, `${t.title||'(ohne Titel)'} – ${customerName(t.customerId)} `);
+    const meta = el('div',{class:'muted'}, `${fmtDate(t.due)} · ${prioLabel(t.priority||'med')} · ${t.status==='done'?'Erledigt':'Offen'}`);
+    row.append(cb, el('div',{}, [label, meta]), el('div',{}, ''));
+    list.append(row);
+  });
+}
+
+// Selection helpers
+$('#pf_select_visible').addEventListener('click', ()=>{
+  // take tasks currently visible in main list
+  let items = allTasks().filter(t=>passFilter(t, state.filter)).filter(t=>passQuery(t, state.query));
+  items = sortForDisplay(items);
+  state.printSelection = new Set(items.map(t=>t.id));
+  renderPrintList();
+});
+$('#pf_select_all').addEventListener('click', ()=>{
+  const items = sortForDisplay(allTasks());
+  state.printSelection = new Set(items.map(t=>t.id));
+  renderPrintList();
+});
+$('#pf_select_none').addEventListener('click', ()=>{
+  state.printSelection.clear(); renderPrintList();
+});
+$('#pf_today').addEventListener('click', ()=>{
+  $('#pf_from').value = todayStr();
+  $('#pf_to').value = todayStr();
+});
+$('#pf_clear_dates').addEventListener('click', ()=>{
+  $('#pf_from').value = ''; $('#pf_to').value = '';
+});
+
+function tasksByDateRange(from, to){
+  const all = sortForDisplay(allTasks());
+  if(!from && !to) return all; // nothing set → all
+  return all.filter(t=>{
+    if(!t.due) return false;
+    if(from && t.due < from) return false;
+    if(to && t.due > to) return false;
+    return true;
+  });
+}
+function tasksByManualSelection(){
+  const ids = state.printSelection;
+  const map = new Map(allTasks().map(t=>[t.id,t]));
+  return Array.from(ids).map(id=>map.get(id)).filter(Boolean);
+}
+
+$('#doPrint').addEventListener('click', ()=>{
+  // If manual selection exists, use that; otherwise fall back to date filter
+  const sel = tasksByManualSelection();
+  const from = $('#pf_from').value || null;
+  const to = $('#pf_to').value || null;
+  const list = sel.length>0 ? sel : tasksByDateRange(from, to);
+  if(list.length===0){ alert('Keine Aufgaben für den Druck ausgewählt/gefunden.'); return; }
+  openPrintWindow(list, {from, to});
+});
+
+function openPrintWindow(list, meta){
+  const styles = `
+  <style>
+    @page { margin: 16mm }
+    body{font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial; color:#111; margin:0; padding:0;}
+    .wrap{padding:0}
+    h1{font-size:20px; margin:0 0 8px}
+    .meta{color:#444; font-size:12px; margin:0 0 14px}
+    table{border-collapse:collapse; width:100%}
+    th,td{border:1px solid #ddd; padding:8px; vertical-align:top}
+    th{background:#f3f5ff; text-align:left}
+    .prio{display:inline-block; padding:2px 8px; border-radius:999px; border:1px solid #ccc; font-size:12px}
+    .prio.low{background:#eaf8f0; border-color:#bfead0}
+    .prio.med{background:#fff4e1; border-color:#ffd9a1}
+    .prio.high{background:#ffe9e8; border-color:#ffc3bd}
+    .muted{color:#666; font-size:12px}
+    .note{white-space:pre-wrap}
+  </style>`;
+  const title = 'Aufgabenliste';
+  const subtitleParts = [];
+  if(meta.from || meta.to){
+    const fmt = d => d? `${d.slice(8,10)}.${d.slice(5,7)}.${d.slice(0,4)}` : '';
+    subtitleParts.push(`Zeitraum: ${fmt(meta.from)} – ${fmt(meta.to)}`);
+  }
+  if(state.printSelection.size>0) subtitleParts.push(`Auswahl: ${state.printSelection.size} Aufgaben`);
+  const subtitle = subtitleParts.join(' | ') || 'Alle Aufgaben';
+  const rows = list.map(t=>{
+    const pr = t.priority||'med';
+    const due = fmtDate(t.due);
+    const status = t.status==='done'?'Erledigt':(t.status==='doing'?'In Arbeit':'Offen');
+    return `
+      <tr>
+        <td><div><strong>${escapeHtml(t.title||'(ohne Titel)')}</strong></div>
+            <div class="muted">${escapeHtml(customerName(t.customerId))}</div></td>
+        <td>${due}</td>
+        <td><span class="prio ${prioClass(pr)}">${prioLabel(pr)}</span></td>
+        <td>${status}</td>
+        <td class="note">${escapeHtml(t.note||'')}</td>
+      </tr>`;
+  }).join('');
+  const html = `
+    <html><head><meta charset="utf-8"><title>${title}</title>${styles}</head>
+    <body onload="window.focus(); window.print();">
+      <div class="wrap">
+        <h1>${title}</h1>
+        <div class="meta">${subtitle}</div>
+        <table>
+          <thead>
+            <tr><th>Aufgabe / Kunde</th><th>Fällig</th><th>Priorität</th><th>Status</th><th>Notiz</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </body></html>`;
+  const w = window.open('', '_blank');
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+/* ===== Filter Bindings ===== */
+document.querySelectorAll('.pill[data-filter]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.pill[data-filter]').forEach(x=>x.classList.remove('active'));
+    btn.classList.add('active');
+    state.filter = btn.getAttribute('data-filter');
+    renderTasks();
+  });
+});
+document.querySelectorAll('.pill[data-filter-side]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.pill[data-filter-side]').forEach(x=>x.classList.remove('active'));
+    btn.classList.add('active');
+    state.sideFilter = btn.getAttribute('data-filter-side');
+    renderSidebar();
+  });
+});
+$('#q_side').addEventListener('input', e=>{ state.sideQuery = e.target.value.trim().toLowerCase(); renderSidebar(); });
+
+/* ===== Init ===== */
+function renderAll(){ fillCustomerDropdown(); renderSidebar(); renderTasks(); }
+(function init(){ renderAll(); })();
+</script>
+</body>
+</html>

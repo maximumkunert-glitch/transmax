@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Auftragsmaske</title>
+  <link rel="stylesheet" href="/assets/ui.css" />
+  <style>
+    .wrap{padding:20px clamp(16px,3vw,32px) 120px}
+    .grid2{display:grid; grid-template-columns: 1fr 1fr; gap:12px}
+    .grid3{display:grid; grid-template-columns: repeat(3,1fr); gap:12px}
+    .grid4{display:grid; grid-template-columns: repeat(4,1fr); gap:12px}
+    label.small{font-size:12px; color:var(--muted); display:block; margin:0 0 6px}
+    input,select,textarea{background:var(--input-bg); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:8px 10px}
+    textarea{min-height:66px}
+    .section-title{font-weight:700; margin:0 0 8px 0}
+    .form-card{padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--panel)}
+    .inline{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+    .kachel{display:grid; grid-template-columns: 1fr 1fr; gap:10px}
+    .right-box{min-width:280px}
+    .price-row{display:flex; justify-content:space-between; gap:8px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; margin-top:6px}
+    .price-row strong{font-variant-numeric: tabular-nums}
+    .pack-table{width:100%; border-collapse:collapse}
+    .pack-table th, .pack-table td{padding:8px; border-bottom:1px solid var(--border); text-align:left}
+    .actions{display:flex; gap:8px}
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>📄 Auftragsmaske</h1>
+      <div class="sub">Erfassung wie im KEP – mit Live-Preisberechnung</div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="btnTheme">🌙</button>
+      <a class="btn" href="/">🏠 Home</a>
+      <a class="btn" href="/preiskalk.html">🧮 Preiskalkulation</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <!-- Kopfbereich -->
+    <section class="card">
+      <div class="grid4">
+        <div>
+          <label class="small">KdN</label>
+          <input id="f_kdn" placeholder="Kundennummer" />
+        </div>
+        <div class="stack-col">
+          <div>
+            <label class="small">PODNummer/Arno</label>
+            <input id="f_pod" />
+          </div>
+          <div>
+            <label class="small">MasterAWB</label>
+            <input id="f_awb" />
+          </div>
+        </div>
+        
+        <div class="stack-col">
+          <div>
+            <label class="small">InternID</label>
+            <input id="f_internid" />
+          </div>
+          <div>
+            <label class="small">FRs Nr.</label>
+            <input id="f_frsnr" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Absender / Empfänger -->
+    <section class="grid2">
+      <div class="form-card address-card">
+        <div class="section-title">Absender</div>
+        <div class="row">
+          <label class="small">Sta:</label>
+          <select id="a_sta" class="mini-input"><option>—</option><option>U</option><option>W</option></select>
+          <div class="split-input"><span class="small">Anrufer</span><input id="a_anrufer" placeholder="Name" /><select class="mini-input"><option>—</option></select></div>
+        </div>
+        <div class="row-firma">
+          <label class="small">Firma</label>
+          <input id="a_firma1" class="wide-input" />
+          <span></span>
+        </div>
+        <div class="row-firma2">
+          <label class="small">Zusatz</label>
+          <input id="a_firma2" class="wide-input" />
+          <span class="badge-red"><span id="a_region_display" class="region-display">—</span> <select id="a_region" class="mini-input hidden"></select> <span class="small">Nr</span> <input id="a_station" class="mini-input" /></span>
+        </div>
+        <div class="row-wide">
+          <label class="small">Strasse</label>
+          <input id="a_strasse" />
+          <div class="split-input"><span class="small">Nr</span><input id="a_nr" class="mini-input" /></div>
+          
+        </div>
+        <div class="row-land">
+          <select id="a_land"><option>Deutschland</option></select>
+          <div class="split-input"><span class="small">PLZ</span><input id="a_plz" class="mini-input" /> <input id="a_ort" placeholder="Ort" /></div>
+        </div>
+        <div class="row-contact2">
+          <div class="contact-pair"><label class="small">Mobil</label><input id="a_mobil" /></div>
+          <div class="contact-pair"><label class="small">Telefon</label><input id="a_tel" /></div>
+        </div>
+        <div class="row-contact2">
+          <div class="contact-pair"><label class="small">eMail</label><input id="a_mail" /></div>
+          <div class="contact-pair"><label class="small">Fax</label><input id="a_fax" /></div>
+        </div>
+      </div>
+
+      <div class="form-card address-card">
+        <div class="section-title">Empfänger</div>
+        <div class="row">
+          <label class="small">Sta:</label>
+          <select id="e_sta" class="mini-input"><option>—</option><option>U</option><option>W</option></select>
+          <div class="inline" style="margin-left:auto"><button class="btn" id="btnSaveTop">F1 Speichern</button></div>
+        </div>
+        <div class="row-firma">
+          <label class="small">Firma</label>
+          <input id="e_firma1" class="wide-input" />
+          <span></span>
+        </div>
+        <div class="row-firma2">
+          <label class="small">Zusatz</label>
+          <input id="e_firma2" class="wide-input" />
+          <span class="badge-red"><span id="e_region_display" class="region-display">—</span> <select id="e_region" class="mini-input hidden"></select> <span class="small">Nr</span> <input id="e_station" class="mini-input" /></span>
+        </div>
+        <div class="row-wide">
+          <label class="small">Strasse</label>
+          <input id="e_strasse" />
+          <div class="split-input"><span class="small">Nr</span><input id="e_nr" class="mini-input" value="" /></div>
+          
+        </div>
+        <div class="row-land">
+          <select id="e_land"><option>Deutschland</option></select>
+          <div class="split-input"><span class="small">PLZ</span><input id="e_plz" class="mini-input" /> <input id="e_ort" placeholder="Ort" /></div>
+        </div>
+        <div class="row-contact2">
+          <div class="contact-pair"><label class="small">Mobil</label><input id="e_mobil" /></div>
+          <div class="contact-pair"><label class="small">Telefon</label><input id="e_tel" /></div>
+        </div>
+        <div class="row-contact2">
+          <div class="contact-pair"><label class="small">eMail</label><input id="e_mail" /></div>
+          <div class="contact-pair"><label class="small">Fax</label><input id="e_fax" /></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auftrag / Versand / Zeiten -->
+    <section class="card">
+      <div class="grid4">
+        <div>
+          <label class="small">Service</label>
+          <select id="svc">
+            <option value="PAKET">Paketdienst</option>
+            <option value="ON">OverNight</option>
+            <option value="SG_P">Stückgut Paket</option>
+            <option value="SG_L">Stückgut Palette</option>
+          </select>
+        </div>
+        <div>
+          <label class="small">Fahrzeug</label>
+          <select id="fahrzeug">
+            <option value="PKW">PKW</option>
+            <option value="Kurier">Kurier</option>
+            <option value="LKW">LKW</option>
+          </select>
+        </div>
+        <div>
+          <label class="small">Abholtermin</label>
+          <input id="abholtermin" type="datetime-local" />
+        </div>
+        <div>
+          <label class="small">Liefertermin</label>
+          <input id="liefertermin" type="datetime-local" />
+        </div>
+      </div>
+
+      <div class="inline" style="margin-top:12px">
+        <label class="small">Optionen</label>
+        <label><input type="checkbox" id="o_priv" /> Privatadresse</label>
+        <label><input type="checkbox" id="o_insel" /> Insel</label>
+        <label><input type="checkbox" id="o_bulky" /> Sperrgut</label>
+        <label style="margin-left:12px">Termin:</label>
+        <select id="o_on_time">
+          <option value="NONE">keine</option>
+          <option value="BY12">bis 12</option>
+          <option value="BY10">bis 10</option>
+          <option value="BY9">bis 9</option>
+        </select>
+        <select id="o_sg_time">
+          <option value="48">48/72 h</option>
+          <option value="24">24 h</option>
+          <option value="M12">Mittag (12)</option>
+          <option value="T10">10 Uhr</option>
+          <option value="T9">9 Uhr</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Unterer Bereich: linke Liste der Tages-/neuen Aufträge + rechter Karteikartenbereich -->
+    <section class="grid2">
+      <!-- Linke Liste: Tages-/neue Aufträge -->
+      <div class="form-card">
+        <div class="section-title">Aufträge heute & neu</div>
+        <div class="inline" style="margin-bottom:8px">
+          <input id="orderSearch" placeholder="Filter…" style="min-width:220px" />
+          <button class="btn" id="reloadOrders">Neu laden</button>
+        </div>
+        <table class="pack-table" id="orderTable">
+          <thead>
+            <tr><th>AuftragsID</th><th>MasterAWB</th><th>Absender</th><th>Status</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- Rechter Bereich: Karteikarten-System mit 6 Registerkarten -->
+      <div class="form-card right-box">
+        <div class="section-title">Karteikarten</div>
+        <div class="inline" id="tabs" style="gap:6px; margin-bottom:8px">
+          <button class="btn tab-btn" data-tab="abrechnung">Abrechnung</button>
+          <button class="btn tab-btn" data-tab="faktura">Faktura</button>
+          <button class="btn tab-btn" data-tab="packstuecke">Packstücke</button>
+          <button class="btn tab-btn" data-tab="linien">Linien System</button>
+          <button class="btn tab-btn" data-tab="systemkosten">Systemkosten</button>
+          <button class="btn tab-btn" data-tab="historie">Historie</button>
+        </div>
+
+        <!-- Inhalte der Tabs -->
+        <div id="tab-contents">
+          <!-- Abrechnung -->
+          <div class="tab" id="tab-abrechnung" style="display:block">
+            <div class="price-row"><span>Verkaufspreis</span><strong id="p_sell">0,00 €</strong></div>
+            <div class="price-row"><span>Zuschläge</span><strong id="p_sur">0,00 €</strong></div>
+            <div class="price-row"><span>Betrag (Netto)</span><strong id="p_net">0,00 €</strong></div>
+            <div class="price-row"><span>Treibstoff</span><strong id="p_fuel">0,00 €</strong></div>
+            <div class="price-row"><span>Maut</span><strong id="p_toll">0,00 €</strong></div>
+            <div class="price-row"><span>MwSt.</span><strong id="p_vat">0,00 €</strong></div>
+            <div class="price-row"><span>Endbetrag</span><strong id="p_gross">0,00 €</strong></div>
+            <div class="inline" style="margin-top:12px">
+              <button class="btn green" id="btnCalc">Neu berechnen</button>
+              <button class="btn primary" id="btnSaveOrder">Speichern</button>
+            </div>
+          </div>
+
+          <!-- Faktura (Inhalt nach Screenshot) -->
+          <div class="tab" id="tab-faktura" style="display:none">
+            <div class="grid cols-3" style="gap:12px">
+              <!-- Linke Spalte -->
+              <div class="form-card" style="padding:10px">
+                <div class="inline" style="gap:10px; align-items:center; margin-bottom:6px">
+                  <label class="small">Nachnahme</label>
+                  <input id="f_nachnahme" class="small-input" />
+                </div>
+                <div class="inline" style="gap:10px; align-items:center; margin-bottom:6px">
+                  <label class="small">Warenwert</label>
+                  <input id="f_warenwert" class="small-input" />
+                </div>
+                <div class="inline" style="gap:16px; align-items:center; margin-bottom:6px">
+                  <label class="small">Barzahler</label>
+                  <label><input type="radio" name="f_barzahler" value="nein" checked /> Nein</label>
+                  <label><input type="radio" name="f_barzahler" value="ja" /> Ja</label>
+                </div>
+                <div class="inline" style="gap:16px; align-items:center; margin-bottom:6px">
+                  <label class="small">Einzelrechnung</label>
+                  <label><input type="radio" name="f_einzelrechnung" value="nein" checked /> Nein</label>
+                  <label><input type="radio" name="f_einzelrechnung" value="ja" /> Ja</label>
+                </div>
+                <div class="inline" style="gap:16px; align-items:center; margin-bottom:10px">
+                  <label class="small">disponiert</label>
+                  <label><input type="radio" name="f_disponiert" value="nein" /> Nein</label>
+                  <label><input type="radio" name="f_disponiert" value="ja" checked /> Ja</label>
+                </div>
+                
+              </div>
+
+              <!-- Mittlere Spalte -->
+              <div class="form-card" style="padding:10px">
+                <div class="inline" style="gap:10px; align-items:center; margin-bottom:6px">
+                  <label class="small">Auslieferdatum</label>
+                  <input id="f_auslieferdatum" type="date" class="small-input" />
+                </div>
+                <div class="inline" style="gap:10px; align-items:center; margin-bottom:6px">
+                  <label class="small">Auslieferuhrzeit</label>
+                  <input id="f_auslieferzeit" type="time" class="small-input" />
+                </div>
+                <div class="inline" style="gap:10px; align-items:center; margin-bottom:6px">
+                  <label class="small">Empfängername</label>
+                  <input id="f_empfaengername" class="wide-input" />
+                </div>
+                <div class="inline" style="gap:10px; align-items:center; margin-bottom:6px">
+                  <label class="small">RechnungsNr</label>
+                  <input id="f_rechnungsnr" class="small-input" value="0" />
+                </div>
+                <div class="inline" style="gap:10px; align-items:center; margin-bottom:8px">
+                  <label class="small">Bestätigung an</label>
+                  <input id="f_bestaetigung" class="wide-input" />
+                </div>
+                <div class="inline" style="gap:10px; align-items:center; margin-bottom:8px; color:var(--muted); font-size:12px">
+                  <span>D: 7:11 08:10</span>
+                </div>
+                <div class="inline" style="gap:12px; align-items:center">
+                  <label class="small">LblDruck o. Abs:</label>
+                  <input type="checkbox" id="f_lbldruck" />
+                  <button class="btn ghost" id="f_preisliste">Preisliste</button>
+                </div>
+              </div>
+
+              <!-- Rechte Spalte -->
+              <div class="form-card" style="padding:10px">
+                <div style="border:1px solid var(--border); padding:8px; border-radius:8px; margin-bottom:10px">
+                  <div class="inline" style="gap:10px; align-items:center; margin-bottom:6px">
+                    <label class="small" style="min-width:100px">MwSt pflichtig</label>
+                    <label><input type="radio" name="f_mwst" value="ja" checked /> Ja</label>
+                    <label><input type="radio" name="f_mwst" value="nein" /> Nein</label>
+                  </div>
+                  <div class="inline" style="gap:10px; align-items:center">
+                    <input id="f_steuercode" class="mini-input" value="8400" />
+                    <input id="f_steuersatz" class="mini-input" value="19" />
+                  </div>
+                </div>
+                <div class="inline" style="gap:10px; align-items:center; margin-bottom:8px">
+                  <label class="small" style="min-width:120px">Umladzustellung</label>
+                  <select id="f_umladzustellung" class="small-input">
+                    <option>Nein</option>
+                    <option>Ja</option>
+                  </select>
+                </div>
+                <div class="inline" style="gap:10px; align-items:center">
+                  <label class="small" style="min-width:120px">Postumlauf</label>
+                  <select id="f_postumlauf" class="small-input">
+                    <option>Nein</option>
+                    <option>Ja</option>
+                  </select>
+                </div>
+              </div>
+              <!-- Versteckte Felder zur Berechnungsanzeige, damit bestehende Logik weiter funktioniert -->
+              <div class="hidden" id="faktura-calculated">
+                <span id="f_sell"></span>
+                <span id="f_sur"></span>
+                <span id="f_net"></span>
+                <span id="f_total"></span>
+                <span id="f_vat"></span>
+                <span id="f_gross"></span>
+                <span id="k_betrag"></span>
+                <span id="k_total"></span>
+                <span id="k_vat"></span>
+                <span id="k_gross"></span>
+                <input id="kurierkosten" type="number" value="0" />
+                <input id="f_add_sur" type="number" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Packstücke (Tab-Inhalt) -->
+          <div class="tab" id="tab-packstuecke" style="display:none">
+            <div class="actions" style="margin-bottom:8px">
+              <button class="btn" id="addPack">+ Packstück</button>
+              <button class="btn danger" id="clearPack">Alle löschen</button>
+            </div>
+            <table class="pack-table" id="packTable">
+              <thead>
+                <tr>
+                  <th>Nr</th>
+                  <th>Belegnummer</th>
+                  <th>RefNummer</th>
+                  <th>L</th>
+                  <th>B</th>
+                  <th>H</th>
+                  <th>Vol</th>
+                  <th>Real</th>
+                  <th>Eff</th>
+                  <th>GurtM</th>
+                  <th>IS</th>
+                  <th>Aktionen</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <!-- Linien System -->
+          <div class="tab" id="tab-linien" style="display:none">
+            <div class="inline" style="gap:8px; margin-bottom:8px">
+              <button class="btn" id="btnLeo">Direkt zum LEO Auftrag</button>
+              <button class="btn" id="btnStatus">Direkt zum Status</button>
+            </div>
+            <div class="grid2">
+              <div>
+                <label class="small">AbholDepot</label>
+                <input id="linAbholDepot" type="number" value="307" />
+              </div>
+              <div>
+                <label class="small">LieferDepot</label>
+                <input id="linLieferDepot" type="number" value="465" />
+              </div>
+              <div>
+                <label class="small">AuftragDepot</label>
+                <input id="linAuftragDepot" type="number" value="307" />
+              </div>
+              <div>
+                <label class="small">Transportart</label>
+                <select id="linTransportart">
+                  <option value="ON DeKu">ON DeKu</option>
+                  <option value="Standard">Standard</option>
+                  <option value="ON">ON</option>
+                  <option value="SG">Stückgut</option>
+                </select>
+              </div>
+              <div>
+                <label class="small">Fahrzeugart</label>
+                <select id="linFzg">
+                  <option value="PKW">PKW</option>
+                  <option value="Kurier">Kurier</option>
+                  <option value="LKW">LKW</option>
+                </select>
+              </div>
+              <div style="align-self:end">
+                <label><input type="checkbox" id="linSofort" /> Sofort bereitstellen</label>
+              </div>
+            </div>
+            <div id="linInfo" class="muted" style="margin-top:8px">Bereitgestellt + OK</div>
+          </div>
+
+          <!-- Systemkosten -->
+          <div class="tab" id="tab-systemkosten" style="display:none">
+            <div class="price-row"><span>Zusatzkosten</span><input id="sysCost" type="number" step="0.01" value="0" style="width:120px" /></div>
+            <div class="price-row"><span>Kommentar</span><input id="sysNote" type="text" placeholder="z. B. Maut Mehrkosten" /></div>
+          </div>
+
+          <!-- Historie -->
+          <div class="tab" id="tab-historie" style="display:none">
+            <div id="history" class="muted">Noch keine Historie</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <label class="small">Notiz</label>
+      <textarea id="f_notiz" placeholder="Bemerkungen, interne Hinweise…"></textarea>
+    </section>
+  </main>
+
+  <script src="/js/calc.js"></script>
+  <script>
+    const THEME_KEY = 'priceCalcTheme';
+    function applyTheme(t){ document.documentElement.setAttribute('data-theme', t); localStorage.setItem(THEME_KEY, t); document.getElementById('btnTheme').textContent = (t==='light')?'☀️':'🌙'; }
+    document.getElementById('btnTheme').onclick = () => { const cur = localStorage.getItem(THEME_KEY)||'dark'; applyTheme(cur==='dark'?'light':'dark'); };
+    applyTheme(localStorage.getItem(THEME_KEY)||'dark');
+
+    // Packstücke Handling (im Tab)
+    const tbody = () => document.querySelector('#packTable tbody');
+    let packs = [];
+    function computeBelegnummer(){
+      const frs = document.getElementById('f_frsnr').value.trim();
+      const awb = document.getElementById('f_awb').value.trim();
+      if (frs) return frs; if (awb) return awb; return 'BN-' + Date.now();
+    }
+    function renderPacks(){
+      const body = tbody(); if (!body) return;
+      body.innerHTML = '';
+      packs.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        const vol = KEPCalc.chargeableVolWeight(p.len, p.wid, p.hei);
+        const real = +p.weight || 0;
+        const eff = Math.max(real, vol);
+        const gurt = KEPCalc.gurtmass(p.len, p.wid, p.hei);
+        tr.innerHTML = `<td>${idx+1}</td>
+          <td><input type='text' value='${p.belegnummer||computeBelegnummer()}' /></td>
+          <td><input type='text' value='${p.refnummer||''}' /></td>
+          <td><input type='number' min='0' value='${p.len||''}' /></td>
+          <td><input type='number' min='0' value='${p.wid||''}' /></td>
+          <td><input type='number' min='0' value='${p.hei||''}' /></td>
+          <td>${vol.toFixed(1)}</td>
+          <td>${real.toFixed(1)}</td>
+          <td>${eff.toFixed(1)}</td>
+          <td>${gurt.toFixed(0)}</td>
+          <td><input type='checkbox' ${p.island?'checked':''} /></td>
+          <td><button class='btn danger'>X</button></td>`;
+        const inputs = tr.querySelectorAll('input');
+        inputs[0].oninput = e => { p.belegnummer = e.target.value; };
+        inputs[1].oninput = e => { p.refnummer = e.target.value; };
+        inputs[2].oninput = e => { p.len = +e.target.value || 0; renderPacks(); calc(); };
+        inputs[3].oninput = e => { p.wid = +e.target.value || 0; renderPacks(); calc(); };
+        inputs[4].oninput = e => { p.hei = +e.target.value || 0; renderPacks(); calc(); };
+        inputs[5].oninput = e => { p.island = !!e.target.checked; };
+        tr.querySelector('button').onclick = () => { packs.splice(idx,1); renderPacks(); };
+        body.appendChild(tr);
+      });
+    }
+    function bindPackButtons(){
+      const add = document.getElementById('addPack'); const clr = document.getElementById('clearPack');
+      if (add) add.onclick = () => { packs.push({ belegnummer: computeBelegnummer(), refnummer:'', len:0, wid:0, hei:0, weight:0, island:false }); renderPacks(); };
+      if (clr) clr.onclick = () => { packs = []; renderPacks(); calc(); };
+    }
+
+    // Region-Feld dynamisch nach Land befüllen – nur Labels aus externer Quelle/API
+    function countryKey(name){ return String(name||'').trim().toUpperCase(); }
+    function updateRegionOptions(prefix){
+      const landEl = document.getElementById(prefix + '_land');
+      const sel = document.getElementById(prefix + '_region');
+      if (!landEl || !sel) return;
+      const labelsMap = (() => { try { return JSON.parse(localStorage.getItem('regionLabels')||'{}'); } catch(e){ return {}; } })();
+      const key = countryKey(landEl.value);
+      const labels = Array.isArray(labelsMap[key]) ? labelsMap[key] : [];
+      sel.innerHTML = '';
+      if (labels.length === 0){
+        const o = document.createElement('option'); o.value = '—'; o.textContent = '—'; sel.appendChild(o);
+        sel.disabled = true; // bis API liefert
+      } else {
+        sel.disabled = false;
+        labels.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); });
+      }
+      updateRegionDisplay(prefix);
+    }
+    function updateRegionDisplay(prefix){
+      const sel = document.getElementById(prefix + '_region');
+      const st  = document.getElementById(prefix + '_station');
+      const disp = document.getElementById(prefix + '_region_display');
+      if (!sel || !disp) return;
+      const label = (sel && sel.value && sel.value !== '—') ? sel.value : '—';
+      const nr = (st && st.value) ? st.value : '—';
+      disp.textContent = `${label} ${nr}`;
+    }
+    // Hilfs-API: später via echter API aufrufen
+    window.setRegionLabels = function(country, labels){
+      const labelsMap = (() => { try { return JSON.parse(localStorage.getItem('regionLabels')||'{}'); } catch(e){ return {}; } })();
+      labelsMap[countryKey(country)] = Array.isArray(labels) ? labels : [];
+      localStorage.setItem('regionLabels', JSON.stringify(labelsMap));
+      updateRegionOptions('a'); updateRegionOptions('e');
+    };
+
+    function updateStationFromPlz(prefix){
+      const plzEl = document.getElementById(prefix + '_plz');
+      const stEl  = document.getElementById(prefix + '_station');
+      if (!plzEl || !stEl) return;
+      const plz = String(plzEl.value || '').replace(/\D/g,'');
+      if (plz.length >= 3){ stEl.value = plz.slice(0,3); } else { stEl.value = ''; }
+    }
+
+    // Optionen reagieren je Service
+    const svc = document.getElementById('svc');
+    const oPriv = document.getElementById('o_priv');
+    const oInsel = document.getElementById('o_insel');
+    const oBulky = document.getElementById('o_bulky');
+    const oOnTime = document.getElementById('o_on_time');
+    const oSgTime = document.getElementById('o_sg_time');
+
+    function aggregate(){
+      // Aggregation: maximale Maße und Summe Gewicht (wie im Screenshot)
+      let maxL=0,maxW=0,maxH=0,sumW=0;
+      packs.forEach(p=>{ maxL=Math.max(maxL,+p.len||0); maxW=Math.max(maxW,+p.wid||0); maxH=Math.max(maxH,+p.hei||0); sumW += (+p.weight||0); });
+      return { len:maxL, wid:maxW, hei:maxH, weight:sumW };
+    }
+
+    function calc(){
+      const ag = aggregate();
+      const row = {
+        service: svc.value,
+        ...ag,
+        pkgPrivate: oPriv.checked,
+        pkgIsland: oInsel.checked,
+        pkgBulky: oBulky.checked,
+        onTime: oOnTime.value,
+        onPrivate: oPriv.checked,
+        sgTime: oSgTime.value,
+        sgNotBand: false, sgNotStack: false, sgPickup:false, sgPrivate: oPriv.checked, sgAppointment: (oSgTime.value==='M12'), sgSperrig: oBulky.checked
+      };
+      const t = KEPCalc.fullTotals(row);
+      document.getElementById('p_net').textContent = t.fmt(t.net);
+      document.getElementById('p_fuel').textContent = t.fmt(t.fuel);
+      document.getElementById('p_toll').textContent = t.fmt(t.toll);
+      document.getElementById('p_vat').textContent = t.fmt(t.vat);
+      document.getElementById('p_gross').textContent = t.fmt(t.gross);
+      document.getElementById('p_sell').textContent = t.fmt(t.sellNet);
+      // Zuschläge (vereinfachte Anzeige: Differenz zwischen Basis und Gesamt)
+      const sur = Math.max(0, t.net - KEPCalc.priceRow({ service: svc.value, ...ag }));
+      document.getElementById('p_sur').textContent = t.fmt(sur);
+
+      // Faktura-Spiegelung
+      document.getElementById('f_sell').textContent = t.fmt(t.sellNet);
+      document.getElementById('f_sur').textContent = t.fmt(sur);
+      document.getElementById('f_net').textContent = t.fmt(t.net);
+      document.getElementById('f_total').textContent = t.fmt(t.net + sur);
+      document.getElementById('f_vat').textContent = t.fmt(t.vat);
+      document.getElementById('f_gross').textContent = t.fmt(t.gross);
+
+      const kBase = (+document.getElementById('kurierkosten').value || 0) + (+document.getElementById('f_add_sur').value || 0);
+      const kVat = kBase * ((KEPCalc.settings.vatPercent||19)/100);
+      document.getElementById('k_betrag').textContent = t.fmt(kBase);
+      document.getElementById('k_total').textContent = t.fmt(kBase);
+      document.getElementById('k_vat').textContent = t.fmt(kVat);
+      document.getElementById('k_gross').textContent = t.fmt(kBase + kVat);
+    }
+    document.getElementById('btnCalc').onclick = calc;
+    svc.onchange = calc; oPriv.onchange = calc; oInsel.onchange = calc; oBulky.onchange = calc; oOnTime.onchange = calc; oSgTime.onchange = calc;
+    document.getElementById('a_land').onchange = () => updateRegionOptions('a');
+    document.getElementById('e_land').onchange = () => updateRegionOptions('e');
+    document.getElementById('a_plz').oninput = () => updateStationFromPlz('a');
+    document.getElementById('e_plz').oninput = () => updateStationFromPlz('e');
+    document.getElementById('a_station').oninput = () => updateRegionDisplay('a');
+    document.getElementById('e_station').oninput = () => updateRegionDisplay('e');
+    document.getElementById('a_region').onchange = () => updateRegionDisplay('a');
+    document.getElementById('e_region').onchange = () => updateRegionDisplay('e');
+
+    // InternID automatisch holen
+    async function initInternId(){
+      try {
+        const r = await fetch('/api/internid/next');
+        const j = await r.json();
+        if (j && j.next){ document.getElementById('f_internid').value = j.next; }
+      } catch(e){ document.getElementById('f_internid').value = '300001'; }
+    }
+
+    // Tages-/neue Aufträge laden
+    async function loadOrders(){
+      const res = await fetch('/api/alle-auftraege');
+      const data = await res.json();
+      const q = (document.getElementById('orderSearch').value||'').toLowerCase();
+      const today = new Date(); const tDate = today.toISOString().slice(0,10);
+      const isToday = (x) => {
+        const d1 = (x.abholtermin||'').slice(0,10); const d2 = (x.liefertermin||'').slice(0,10);
+        return d1===tDate || d2===tDate;
+      };
+      const isNeu = (x) => (x.status==='offen' || x.status==='unterwegs');
+      const filtered = data.filter(a => isToday(a) || isNeu(a)).filter(a => {
+        const s = `${a.id} ${a.absender_name||''} ${a.empfaenger_name||''} ${a.status||''}`.toLowerCase();
+        return !q || s.includes(q);
+      });
+      const tbodyOrders = document.querySelector('#orderTable tbody');
+      tbodyOrders.innerHTML='';
+      filtered.forEach(a => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${a.id}</td><td>${a.art||'-'}</td><td>${a.absender_name||'-'}</td><td>${a.status||'-'}</td>`;
+        tbodyOrders.appendChild(tr);
+      });
+    }
+    document.getElementById('reloadOrders').onclick = loadOrders;
+    document.getElementById('orderSearch').oninput = loadOrders;
+
+    // Erstellungshinweise (Datum/Uhrzeit/ID/Benutzer) programmatisch setzen
+    function formatShortDate(d){ const dd=String(d.getDate()).padStart(2,'0'); const mm=String(d.getMonth()+1).padStart(2,'0'); const yy=String(d.getFullYear()).slice(-2); return `${dd}.${mm}.${yy}`; }
+    function formatTime(d){ const hh=String(d.getHours()).padStart(2,'0'); const mi=String(d.getMinutes()).padStart(2,'0'); return `${hh}:${mi}`; }
+    function getCurrentUser(){ try{ return localStorage.getItem('currentUser') || 'Max'; } catch(e){ return 'Max'; } }
+    function updateCreatedInfo(orderId){
+      const now = new Date();
+      const dateEl = document.getElementById('f_info_date');
+      const timeEl = document.getElementById('f_info_time');
+      const numEl  = document.getElementById('f_info_num');
+      const userEl = document.getElementById('f_info_user');
+      if (dateEl) dateEl.textContent = formatShortDate(now);
+      if (timeEl) timeEl.textContent = formatTime(now);
+      if (numEl)  numEl.textContent  = (orderId!=null)? String(orderId) : '—';
+      if (userEl) userEl.textContent = getCurrentUser();
+    }
+
+    // Speichern ins Backend
+    async function saveOrder(){
+      const payload = {
+        absender_name: [document.getElementById('a_firma1').value, document.getElementById('a_firma2').value].filter(Boolean).join(' '),
+        absender_strasse: [document.getElementById('a_strasse').value, document.getElementById('a_nr').value].filter(Boolean).join(' '),
+        absender_ort_land: `${document.getElementById('a_land').value} PLZ ${document.getElementById('a_plz').value} ${document.getElementById('a_ort').value}`.trim(),
+        empfaenger_name: [document.getElementById('e_firma1').value, document.getElementById('e_firma2').value].filter(Boolean).join(' '),
+        empfaenger_strasse: [document.getElementById('e_strasse').value, document.getElementById('e_nr').value].filter(Boolean).join(' '),
+        empfaenger_ort_land: `${document.getElementById('e_land').value} PLZ ${document.getElementById('e_plz').value} ${document.getElementById('e_ort').value}`.trim(),
+        art: document.getElementById('svc').value,
+        status: 'offen',
+        fahrer_nummer: '',
+        fahrzeug: document.getElementById('fahrzeug').value,
+        notiz: [`Anrufer: ${document.getElementById('a_anrufer').value||'-'}`, document.getElementById('f_notiz').value||''].filter(Boolean).join(' | '),
+        abholtermin: document.getElementById('abholtermin').value || null,
+        liefertermin: document.getElementById('liefertermin').value || null,
+        frs_nr: document.getElementById('f_frsnr').value || null,
+        master_awb: document.getElementById('f_awb').value || null,
+        intern_id: Number(document.getElementById('f_internid').value) || null,
+        region_absender: document.getElementById('a_region')?.value || null,
+        region_empfaenger: document.getElementById('e_region')?.value || null,
+        station_absender: document.getElementById('a_station')?.value || null,
+        station_empfaenger: document.getElementById('e_station')?.value || null
+      };
+      const r = await fetch('/api/auftrag', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const j = await r.json();
+      if (!j || !j.id){ alert('Fehler beim Speichern des Auftrags'); return; }
+      if (packs.length){
+        await fetch('/api/packstuecke', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ auftrag_id: j.id, packstuecke: packs }) });
+      }
+      // Erstellungsdaten anzeigen
+      updateCreatedInfo(j.id);
+      alert('Auftrag gespeichert: #' + j.id);
+    }
+    document.getElementById('btnSaveOrder').onclick = saveOrder;
+    document.getElementById('btnSaveTop').onclick = saveOrder;
+
+    // Tabs steuern
+    function activateTab(name){
+      document.querySelectorAll('.tab').forEach(el => el.style.display='none');
+      const el = document.getElementById('tab-'+name); if (el) el.style.display='block';
+      document.querySelectorAll('#tabs .tab-btn').forEach(b => { b.classList.remove('primary'); b.classList.remove('tab-active'); });
+      const btn = document.querySelector(`#tabs .tab-btn[data-tab="${name}"]`); if (btn){ btn.classList.add('primary'); btn.classList.add('tab-active'); }
+      if (name==='packstuecke'){ bindPackButtons(); }
+      // Linien System nur für ON DeKu
+      const linTab = document.getElementById('tab-linien');
+      const ta = document.getElementById('linTransportart').value;
+      if (linTab){
+        if (svc.value==='ON' && ta==='ON DeKu'){
+          linTab.querySelectorAll('input,select,button').forEach(el => el.disabled=false);
+          document.getElementById('linInfo').textContent = 'Bereitgestellt + OK';
+        } else {
+          linTab.querySelectorAll('input,select,button').forEach(el => el.disabled=true);
+          document.getElementById('linInfo').textContent = 'Nicht relevant für diese Sendungsart';
+        }
+      }
+    }
+    document.querySelectorAll('#tabs .tab-btn').forEach(b => b.onclick = () => activateTab(b.getAttribute('data-tab')));
+    document.getElementById('linTransportart').onchange = () => activateTab('linien');
+
+    // Initial
+    activateTab('abrechnung');
+    calc();
+    renderPacks();
+    bindPackButtons();
+    updateRegionOptions('a');
+    updateRegionOptions('e');
+    updateStationFromPlz('a');
+    updateStationFromPlz('e');
+    initInternId();
+    loadOrders();
+  </script>
+</body>
+</html>

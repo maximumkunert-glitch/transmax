@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Passwortsafe (lokal, ohne Server)</title>
+<link rel="stylesheet" href="/assets/ui.css" />
+<style>
+  /* Teile des Originals, leicht abgespeckt */
+  .grid{display:grid; grid-template-columns: 2fr 1.2fr 1.1fr 1.6fr 1.6fr 1fr 1.4fr 0.9fr 240px; gap:10px; align-items:center; padding:10px 12px; border-bottom:1px solid var(--border)}
+  .grid.head{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em;position:sticky;top:86px;background:var(--panel);z-index:4}
+  .row{background:var(--panel);border:1px solid var(--border);border-radius:12px;margin:8px 0;padding:8px 10px}
+  .actions{display:flex;gap:8px;justify-content:flex-end}
+  .pill{padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--border);display:inline-block}
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🔐 Passwortsafe</h1>
+      <div class="sub">Alles lokal im Browser gespeichert</div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="btnTheme">🌙</button>
+      <a class="btn" href="/">🏠 Home</a>
+    </div>
+  </header>
+  <main class="wrap" style="padding: 20px clamp(16px,3vw,32px) 120px;">
+    <div class="card note" style="margin:12px 0;">Alles wird in <code>localStorage</code> gespeichert. Export/Import verfügbar.</div>
+    <div class="grid head">
+      <div>NAME</div><div>BENUTZER</div><div>PASSWORT</div><div>E-MAIL</div><div>URL</div><div>MANDANT</div><div>NOTIZEN</div><div>STÄRKE</div><div>AKTIONEN</div>
+    </div>
+    <div id="list"></div>
+  </main>
+  <script>
+    const THEME_KEY='priceCalcTheme';
+    function applyTheme(t){ document.documentElement.setAttribute('data-theme', t); localStorage.setItem(THEME_KEY, t); document.getElementById('btnTheme').textContent=(t==='light')?'☀️':'🌙'; }
+    document.getElementById('btnTheme').onclick=()=>{ const cur=localStorage.getItem(THEME_KEY)||'dark'; applyTheme(cur==='dark'?'light':'dark'); };
+    applyTheme(localStorage.getItem(THEME_KEY)||'dark');
+    const $=s=>document.querySelector(s);
+    const listEl=$('#list');
+    let hidden=true;
+    let data = JSON.parse(localStorage.getItem('pw-safe')||'[]');
+    function save(){ localStorage.setItem('pw-safe', JSON.stringify(data)); }
+    function pwStrength(pw){ if(!pw) return 0; let s=0; if(pw.length>=8) s++; if(/[A-ZÄÖÜ]/.test(pw)&&/[a-zäöü]/.test(pw)) s++; if(/[0-9]/.test(pw)) s++; if(/[^A-Za-z0-9]/.test(pw)) s++; if(pw.length>=14) s++; return s; }
+    function strengthLabel(score){ if(score<=1) return '<span class="pill" style="color:#ef4444">schwach</span>'; if(score<=3) return '<span class="pill" style="color:#f59e0b">mittel</span>'; return '<span class="pill" style="color:#22c55e">stark</span>'; }
+    function mask(pw){ return '•'.repeat(Math.max(6, Math.min(12, (pw||'').length))); }
+    function render(){ listEl.innerHTML=''; data.map((e,i)=>({...e,_i:i})).forEach(e=>{ const row=document.createElement('div'); row.className='grid row'; const pw=e.password||''; row.innerHTML=[`<div>${e.name||'-'}</div>`,`<div>${e.username||'-'}</div>`,`<div>${hidden?mask(pw):(pw||'-')}</div>`,`<div>${e.email||'-'}</div>`,`<div>${e.url?`<a href="${e.url}" target="_blank" rel="noopener">Link</a>`:'-'}</div>`,`<div>${e.mandant||'-'}</div>`,`<div>${e.notes||'-'}</div>`,`<div>${strengthLabel(pwStrength(pw))}</div>`,`<div class='actions'><button class='btn' data-copy='${pw}'>Copy</button><button class='btn danger' data-del='${e._i}'>Löschen</button></div>`].join(''); listEl.appendChild(row); }); }
+    listEl.addEventListener('click', (e)=>{ const t=e.target; if(t.dataset.copy){ navigator.clipboard.writeText(t.dataset.copy); } if(t.dataset.del){ const idx=Number(t.dataset.del); data.splice(idx,1); save(); render(); } });
+    render();
+  </script>
+</body>
+</html>

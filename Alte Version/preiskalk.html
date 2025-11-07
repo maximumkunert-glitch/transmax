@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Preiskalkulation PRO – Web-Rechner</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <style>
+    /* Original Styling beibehalten */
+    :root {
+      --bg: #0f1220;
+      --panel: #151a2d;
+      --muted: #a0a7c2;
+      --text: #e8ebff;
+      --accent: #5b8cff;
+      --accent-2: #29d39a;
+      --danger: #ff5b7f;
+      --warning: #ffb347;
+      --border: #232942;
+      --chip: #1b2240;
+      --btn-bg: #121731;
+      --input-bg: #0e1330;
+      --shadow: rgba(0,0,0,.25);
+      --glass: rgba(15,18,32,.95);
+      --glass2: rgba(15,18,32,.85);
+    }
+
+    [data-theme="light"] {
+      --bg: #eef2f7;
+      --panel: #ffffff;
+      --muted: #475569;
+      --text: #0b1220;
+      --accent: #3b82f6;
+      --accent-2: #16a34a;
+      --danger: #ef476f;
+      --warning: #f59e0b;
+      --border: #e2e8f0;
+      --chip: #f1f5f9;
+      --btn-bg: #f8fafc;
+      --input-bg: #f8fafc;
+      --shadow: rgba(0,0,0,.12);
+      --glass: rgba(255,255,255,.9);
+      --glass2: rgba(255,255,255,.85);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, 'Helvetica Neue', Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 10% -10%, #1a2040 0%, var(--bg) 60%);
+      color: var(--text);
+      letter-spacing: .2px;
+    }
+    [data-theme="light"] body {
+      background: linear-gradient(180deg, #f6f8fb 0%, #eef2f7 100%);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px clamp(16px, 3vw, 32px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: linear-gradient(180deg, var(--glass), var(--glass2));
+      backdrop-filter: blur(6px);
+      z-index: 5;
+    }
+    h1 { font-size: clamp(18px, 2.4vw, 26px); margin: 0; font-weight: 700; }
+    .sub { color: var(--muted); font-weight: 500; font-size: .95rem; }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+      transition: .2s ease;
+      user-select: none;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px var(--shadow); }
+    .btn.primary { background: linear-gradient(180deg, #6da3ff, #4a7bff); border-color: #3f6cf0; color: #071434; }
+    .btn.green   { background: linear-gradient(180deg, #4ee5b6, #29d39a); border-color: #1fb783; color: #07231a; }
+    .btn.ghost   { background: transparent; }
+    .btn.danger  { background: linear-gradient(180deg, #ff8aa2, #ff5b7f); border-color: #f24b72; color: #22070e; }
+    .btn.warning { background: linear-gradient(180deg, #ffc875, #ffb347); border-color: #f5a623; color: #2a1a05; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    main {
+      padding: 20px clamp(16px, 3vw, 32px) 120px;
+      width: 95%;
+      max-width: 95%;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: linear-gradient(180deg, #121731, #0f142b);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 10px 30px var(--shadow);
+      margin-bottom: 20px;
+    }
+    [data-theme="light"] .card { background: #ffffff; }
+    .card h2 { margin: 6px 10px 12px; font-size: 1.1rem; }
+
+    table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+    #tbl { table-layout: fixed; }
+    thead th {
+      text-align: left;
+      padding: 8px 10px;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    thead th.th-center { text-align: center; }
+
+    tbody tr { background: var(--panel); border: 1px solid var(--border); }
+    tbody td { padding: 10px 12px; vertical-align: top; }
+    tbody tr td:first-child { border-radius: 10px 0 0 10px; }
+    tbody tr td:last-child  { border-radius: 0 10px 10px 0; }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid #243055;
+      border-radius: 10px;
+      padding: 6px 10px;
+      outline: none;
+    }
+    input, select { height: 36px; }
+    textarea { min-height: 60px; resize: vertical; font-family: inherit; }
+    [data-theme="light"] input, [data-theme="light"] select, [data-theme="light"] textarea { border-color: var(--border); }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,140,255,.15); }
+    input[type="checkbox"] { width: auto; height: auto; }
+
+    .chip, .pill {
+      background: var(--chip);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .metric-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--chip);
+      border: 1px solid var(--border);
+      color: var(--text);
+      min-width: 72px;
+      line-height: 1.2;
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge.success { background: rgba(41, 211, 154, 0.2); color: var(--accent-2); }
+    .badge.warning { background: rgba(255, 179, 71, 0.2); color: var(--warning); }
+    .badge.info { background: rgba(91, 140, 255, 0.2); color: var(--accent); }
+
+    .grid { display: grid; gap: 12px; }
+    .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .right { text-align: right; }
+    .center { text-align: center; }
+    .mono  { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .muted { color: var(--muted); }
+    .bold { font-weight: 700; }
+    .small { font-size: .92rem; }
+    .hint  { font-size: .9rem; color: var(--muted); }
+
+    .total {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px dashed var(--border);
+    }
+
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0;
+      color: var(--text);
+      background: linear-gradient(180deg, #121732, #0e132b);
+      width: min(900px, 96vw);
+      max-height: 90vh;
+    }
+    [data-theme="light"] dialog { background: #fff; }
+    dialog::backdrop { background: rgba(3,6,18,.65); backdrop-filter: blur(3px); }
+
+    .modal-head {
+      display:flex; align-items:center; justify-content: space-between;
+      gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border);
+    }
+    .modal-body { padding: 16px; max-height: 70vh; overflow: auto; }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .toolbar-section {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .divider {
+      width: 1px;
+      height: 30px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .saved-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+    .saved-item:hover { transform: translateX(4px); border-color: var(--accent); }
+    .saved-item-info { flex: 1; }
+    .saved-item-name { font-weight: 600; margin-bottom: 4px; }
+    .saved-item-meta { font-size: 0.85rem; color: var(--muted); }
+    .saved-item-actions { display: flex; gap: 8px; }
+
+    .template-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 12px;
+    }
+
+    .template-card {
+      padding: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+    .template-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .template-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .template-card-name { font-weight: 600; }
+    .template-card-desc { font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
+
+    .chart-container {
+      position: relative;
+      height: 300px;
+      margin: 20px 0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .stat-card {
+      padding: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .stat-label { font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; }
+
+    .customer-select-wrap {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .profit-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .profit-indicator.positive { background: rgba(41, 211, 154, 0.15); color: var(--accent-2); }
+    .profit-indicator.negative { background: rgba(255, 91, 127, 0.15); color: var(--danger); }
+
+    .dims {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 8px 0;
+    }
+    .dim-lab { font-size: .85rem; color: var(--muted); font-weight: 600; }
+    .dims input { width: 70px; height: 32px; }
+    .sep { color: var(--muted); font-weight: 300; }
+    .weight-group { display: flex; gap: 6px; align-items: center; margin-left: 12px; }
+    .weight-group input { width: 90px; }
+
+    .surcharges {
+      font-size: .85rem;
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .auto-msg {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+      display: none;
+      background: rgba(255, 179, 71, 0.15);
+      border: 1px solid var(--warning);
+      color: var(--warning);
+    }
+    .auto-msg.show {
+      display: block;
+    }
+
+    .opts { display:flex; flex-direction: column; gap:8px; max-width:100%; }
+    .row-actions { display:flex; gap:8px; flex-wrap: wrap; }
+    .nowrap { white-space: nowrap; }
+
+    .margin-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .margin-input-wrap input {
+      width: 80px;
+    }
+    .margin-input-wrap select {
+      width: 70px;
+    }
+
+    .note-field {
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+
+    @media print {
+      body { background: white; }
+      header, .toolbar, .btn, .row-actions { display: none !important; }
+      .card { border: 1px solid #ddd; box-shadow: none; page-break-inside: avoid; }
+      main { padding: 20px; max-width: 100%; }
+    }
+
+    @media (max-width: 768px) {
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .toolbar-section { flex-direction: column; }
+      .divider { display: none; }
+      .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>⚡ Preiskalkulation PRO</h1>
+      <div class="sub">Erweiterte Kalkulation mit allen Features</div>
+    </div>
+    <div class="row">
+      <span id="customerDisplay" class="chip"></span>
+      <button class="btn ghost" id="btnTheme">🌙</button>
+      <button class="btn" id="btnSettings">⚙️ Einstellungen</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Customer Selection -->
+    <div class="card">
+      <div class="customer-select-wrap">
+        <label style="font-weight: 600;">Kunde:</label>
+        <select id="customerSelect" style="flex: 1; max-width: 400px;">
+          <option value="">-- Kunde wählen --</option>
+        </select>
+        <button class="btn ghost" id="btnRefreshCustomers">🔄</button>
+        <span id="customerRabattInfo" class="hint"></span>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-section">
+        <button class="btn primary" id="btnAdd">+ Packstück</button>
+        <button class="btn" id="btnAddTemplate">📋 Vorlage</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="toolbar-section">
+        <button class="btn green" id="btnSave">💾 Speichern</button>
+        <button class="btn" id="btnLoad">📂 Laden</button>
+        <button class="btn" id="btnSaveTemplate">⭐ Als Vorlage</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="toolbar-section">
+        <button class="btn" id="btnImportCSV">📥 CSV Import</button>
+        <button class="btn" id="btnExportCSV">📤 CSV Export</button>
+        <button class="btn" id="btnCopy">📋 Kopieren</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="toolbar-section">
+        <button class="btn" id="btnCharts">📊 Diagramme</button>
+        <button class="btn warning" id="btnProforma">📄 → Proforma</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="toolbar-section">
+        <button class="btn" id="btnCalc">🔄 Neu berechnen</button>
+        <button class="btn" id="btnExport">📄 PDF Export</button>
+        <button class="btn danger" id="btnClear">🗑️ Alle löschen</button>
+        <button class="btn ghost" id="btnReset">↻ Reset</button>
+      </div>
+    </div>
+
+    <!-- Calculation Table -->
+    <div class="card">
+      <h2>Packstücke & Kalkulation</h2>
+
+      <div style="overflow-x:auto;">
+        <table id="tbl">
+          <thead>
+            <tr>
+              <th style="width:60px;">#</th>
+              <th style="width:140px;">Service</th>
+              <th class="th-center" style="width:100px;">Gewicht</th>
+              <th class="th-center" style="width:100px;">Gurtmaß</th>
+              <th class="th-center" style="width:100px;">Vol.Gew.</th>
+              <th style="width:280px;">Optionen</th>
+              <th class="th-center" style="width:140px;">Zeilennetto</th>
+              <th style="width:180px;">Aktionen</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="card">
+      <h2>Zusammenfassung</h2>
+      <div class="grid cols-4">
+        <div>
+          <div class="pill">
+            <span>Netto (Kosten):</span>
+            <strong class="mono" id="sumNet">0,00 €</strong>
+          </div>
+        </div>
+        <div>
+          <div class="pill">
+            <span>Treibstoff <span id="pillFuel" class="muted">(11.0%)</span>:</span>
+            <strong class="mono" id="sumFuel">0,00 €</strong>
+          </div>
+        </div>
+        <div>
+          <div class="pill">
+            <span>Maut <span id="pillToll" class="muted">(8.0%)</span>:</span>
+            <strong class="mono" id="sumToll">0,00 €</strong>
+          </div>
+        </div>
+        <div>
+          <div class="pill">
+            <span>MwSt. <span id="pillVat" class="muted">(19.0%)</span>:</span>
+            <strong class="mono" id="sumVat">0,00 €</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="total">
+        <span class="bold">Gesamtkosten (Brutto):</span>
+        <span class="mono bold" style="font-size:1.3rem;" id="sumGross">0,00 €</span>
+      </div>
+
+      <div style="margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--border);">
+        <div class="grid cols-3">
+          <div>
+            <div class="pill">
+              <span>Gewinnmarge <span id="pillMargin" class="muted">(15.0%)</span>:</span>
+              <strong class="mono" id="profitAmount">0,00 €</strong>
+            </div>
+          </div>
+          <div>
+            <div class="pill">
+              <span>Verkaufspreis (Netto):</span>
+              <strong class="mono" id="sellNettoVal">0,00 €</strong>
+            </div>
+          </div>
+          <div>
+            <div class="pill">
+              <span>Marge-Betrag:</span>
+              <strong class="mono profit-indicator positive" id="marginAmount">0,00 €</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="total">
+        <span class="bold">Verkaufspreis (Brutto):</span>
+        <span class="mono bold" style="font-size:1.3rem; color: var(--accent-2);" id="sellBruttoVal">0,00 €</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Settings Dialog (Original übernehmen) -->
+  <dialog id="dlg">
+    <div class="modal-head">
+      <h2 style="margin:0;">Einstellungen</h2>
+      <button class="btn ghost" id="dlgClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="frm">
+        <h3>Allgemein</h3>
+        <div class="grid cols-2">
+          <div><label class="small bold">Währungsformat</label>
+            <select name="currencyLocale">
+              <option value="de-DE">Deutsch (1.234,56 €)</option>
+              <option value="en-US">English (€1,234.56)</option>
+            </select>
+          </div>
+          <div><label class="small bold">Volumengewicht-Faktor</label>
+            <input type="number" step="1" name="volumetricFactor">
+          </div>
+        </div>
+        <div class="grid cols-4" style="margin-top:12px">
+          <div><label class="small bold">Treibstoff %</label><input type="number" step="0.1" name="fuelPercent"></div>
+          <div><label class="small bold">Maut %</label><input type="number" step="0.1" name="tollPercent"></div>
+          <div><label class="small bold">MwSt. %</label><input type="number" step="0.1" name="vatPercent"></div>
+          <div><label class="small bold">Gewinnmarge %</label><input type="number" step="0.1" name="profitMargin"></div>
+        </div>
+
+        <h3 style="margin-top:24px;">Paketdienst</h3>
+        <div>
+          <label class="small bold">Gewichts-Brackets (Format: kg:preis,...)</label>
+          <input type="text" name="pkgBrackets" placeholder="5:9.45,10:10.90,20:17.05">
+        </div>
+        <div class="grid cols-3" style="margin-top:12px">
+          <div><label class="small bold">Privatadresse €</label><input type="number" step="0.01" name="pkgPrivate"></div>
+          <div><label class="small bold">Insel €</label><input type="number" step="0.01" name="pkgIsland"></div>
+          <div><label class="small bold">Sperrgut €</label><input type="number" step="0.01" name="pkgBulky"></div>
+        </div>
+
+        <h3 style="margin-top:24px;">OverNight</h3>
+        <div class="grid cols-3">
+          <div><label class="small bold">Basis €</label><input type="number" step="0.01" name="onBase"></div>
+          <div><label class="small bold">€ pro kg über Schwelle</label><input type="number" step="0.01" name="onKgAbove4"></div>
+          <div><label class="small bold">Schwelle kg</label><input type="number" step="0.1" name="onThreshold"></div>
+          <div><label class="small bold">Vol-Faktor ON</label><input type="number" step="1" name="onVolFactor"></div>
+          <div><label class="small bold">bis 12 Uhr €</label><input type="number" step="0.01" name="onBy12"></div>
+          <div><label class="small bold">bis 10 Uhr €</label><input type="number" step="0.01" name="onBy10"></div>
+          <div><label class="small bold">bis 9 Uhr €</label><input type="number" step="0.01" name="onBy9"></div>
+          <div><label class="small bold">Privatadresse €</label><input type="number" step="0.01" name="onPrivate"></div>
+          <div><label class="small bold">XL €</label><input type="number" step="0.01" name="onXL"></div>
+          <div><label class="small bold">XXL €</label><input type="number" step="0.01" name="onXXL"></div>
+          <div><label class="small bold">XXXL €</label><input type="number" step="0.01" name="onXXXL"></div>
+          <div><label class="small bold">Gurt >3m €</label><input type="number" step="0.01" name="onGurt3"></div>
+          <div><label class="small bold">Gurt >4m €</label><input type="number" step="0.01" name="onGurt4"></div>
+          <div><label class="small bold">Gurt >5m €</label><input type="number" step="0.01" name="onGurt5"></div>
+        </div>
+
+        <h3 style="margin-top:24px;">Stückgut</h3>
+        <div class="grid cols-3">
+          <div><label class="small bold">nicht bandfähig €</label><input type="number" step="0.01" name="sgNotBand"></div>
+          <div><label class="small bold">nicht stapelbar €</label><input type="number" step="0.01" name="sgNotStack"></div>
+          <div><label class="small bold">Pickup €</label><input type="number" step="0.01" name="sgPickup"></div>
+          <div><label class="small bold">Privatadresse €</label><input type="number" step="0.01" name="sgPrivate"></div>
+          <div><label class="small bold">Terminzustellung €</label><input type="number" step="0.01" name="sgAppointment"></div>
+          <div><label class="small bold">Sperrig €</label><input type="number" step="0.01" name="sgSperrig"></div>
+          <div><label class="small bold">XL €</label><input type="number" step="0.01" name="sgXL"></div>
+          <div><label class="small bold">XXL €</label><input type="number" step="0.01" name="sgXXL"></div>
+          <div><label class="small bold">XXXL €</label><input type="number" step="0.01" name="sgXXXL"></div>
+          <div><label class="small bold">Gurt >3m €</label><input type="number" step="0.01" name="sgGurt3"></div>
+          <div><label class="small bold">Gurt >4m €</label><input type="number" step="0.01" name="sgGurt4"></div>
+          <div><label class="small bold">Gurt >5m €</label><input type="number" step="0.01" name="sgGurt5"></div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:24px;">
+          <button type="submit" class="btn primary" style="flex:1;">💾 Speichern</button>
+          <button type="button" class="btn" id="btnDefaults">↻ Standardwerte</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Weitere Dialoge wie zuvor... -->
+  <dialog id="dlgSave">
+    <div class="modal-head">
+      <h2 style="margin:0;">Kalkulation speichern</h2>
+      <button class="btn ghost" id="dlgSaveClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="small bold">Name der Kalkulation:</label>
+      <input type="text" id="saveCalcName" placeholder="z.B. Angebot Kunde XY - November 2024" />
+      <textarea id="saveCalcNotes" placeholder="Optional: Notizen..." style="margin-top: 12px;"></textarea>
+      <div style="display:flex;gap:12px;margin-top:20px;">
+        <button class="btn primary" id="btnSaveConfirm" style="flex:1;">💾 Speichern</button>
+        <button class="btn ghost" id="btnSaveCancel">Abbrechen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dlgLoad">
+    <div class="modal-head">
+      <h2 style="margin:0;">Kalkulation laden</h2>
+      <button class="btn ghost" id="dlgLoadClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="savedListContainer" class="saved-list"></div>
+      <div class="hint" style="margin-top: 12px;">Klicken zum Laden, Papierkorb zum Löschen</div>
+    </div>
+  </dialog>
+
+  <dialog id="dlgTemplate">
+    <div class="modal-head">
+      <h2 style="margin:0;">Vorlagen</h2>
+      <button class="btn ghost" id="dlgTemplateClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="templateGridContainer" class="template-grid"></div>
+      <div class="hint" style="margin-top: 12px;">Klicken zum Hinzufügen</div>
+    </div>
+  </dialog>
+
+  <dialog id="dlgSaveTemplate">
+    <div class="modal-head">
+      <h2 style="margin:0;">Als Vorlage speichern</h2>
+      <button class="btn ghost" id="dlgSaveTemplateClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="small bold">Name der Vorlage:</label>
+      <input type="text" id="saveTemplateName" placeholder="z.B. Standard-Paket" />
+      <label class="small bold" style="margin-top: 12px;">Beschreibung:</label>
+      <textarea id="saveTemplateDesc" placeholder="Beschreibung der Vorlage..."></textarea>
+      <div style="display:flex;gap:12px;margin-top:20px;">
+        <button class="btn primary" id="btnSaveTemplateConfirm" style="flex:1;">⭐ Speichern</button>
+        <button class="btn ghost" id="btnSaveTemplateCancel">Abbrechen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dlgCharts">
+    <div class="modal-head">
+      <h2 style="margin:0;">📊 Visualisierung & Statistiken</h2>
+      <button class="btn ghost" id="dlgChartsClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Anzahl Packstücke</div>
+          <div class="stat-value" id="statPackages">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Gesamtgewicht</div>
+          <div class="stat-value" id="statWeight">0 kg</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Durchschn. Marge</div>
+          <div class="stat-value" id="statAvgMargin">0%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Gewinnspanne</div>
+          <div class="stat-value profit-indicator" id="statProfitMargin">0%</div>
+        </div>
+      </div>
+
+      <h3>Kostenverteilung</h3>
+      <div class="chart-container">
+        <canvas id="chartCost"></canvas>
+      </div>
+
+      <h3>Services</h3>
+      <div class="chart-container">
+        <canvas id="chartServices"></canvas>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // ========== Utilities (Original) ==========
+    const $ = sel => document.querySelector(sel);
+    const el = (tag, attrs={}, ...kids) => {
+      const n = document.createElement(tag);
+      for (const [k,v] of Object.entries(attrs)) {
+        if (k === 'class') n.className = v;
+        else if (k === 'style') n.style.cssText = v;
+        else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+        else if ((k === 'checked' || k === 'selected') && !v) { continue; }
+        else n.setAttribute(k, v);
+      }
+      for (const k of kids) n.append(k);
+      return n;
+    };
+
+    // Storage Keys
+    const STORAGE_KEY = 'priceCalcSettingsV3';
+    const THEME_KEY = 'priceCalcTheme';
+    const CALCS_KEY = 'priceCalcSavedV1';
+    const TEMPLATES_KEY = 'priceCalcTemplatesV1';
+    const CUSTOMERS_KEY = 'customersData';
+
+    // ========== Settings (Original DEFAULTS) ==========
+    const DEFAULTS = {
+      fuelPercent: 11.0,
+      tollPercent: 8.0,
+      vatPercent: 19.0,
+      volumetricFactor: 150,
+      currencyLocale: 'de-DE',
+      profitMargin: 15.0, // Globale Gewinnmarge in %
+      pkgBrackets: '5:9.45,10:10.90,20:17.05,30:22.85,40:34.50',
+      pkgPrivate: 1.50,
+      pkgIsland: 15.00,
+      pkgBulky: 15.00,
+      onBase: 21.00,
+      onKgAbove4: 1.90,
+      onThreshold: 3.0,
+      onBy12: 12.50,
+      onBy10: 17.50,
+      onBy9: 30.00,
+      onPrivate: 3.50,
+      onXL: 8.00,
+      onXXL: 20.00,
+      onXXXL: 45.00,
+      onGurt3: 10.00,
+      onGurt4: 15.00,
+      onGurt5: 45.00,
+      sgNotBand: 25.00,
+      sgNotStack: 75.00,
+      sgPickup: 20.00,
+      sgPrivate: 13.50,
+      sgAppointment: 35.00,
+      sgSperrig: 25.00,
+      sgXL: 10.00,
+      sgXXL: 32.50,
+      sgXXXL: 45.00,
+      sgGurt3: 10.00,
+      sgGurt4: 15.00,
+      sgGurt5: 45.00,
+      onVolFactor: 167,
+    };
+
+    let settings = loadSettings();
+    function loadSettings(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const s = raw ? JSON.parse(raw) : DEFAULTS;
+      return { ...DEFAULTS, ...s };
+    }
+    function saveSettings(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      syncPills();
+      recalcAll();
+    }
+    function syncPills(){
+      $('#pillFuel').textContent = (settings.fuelPercent).toFixed(1) + '%';
+      $('#pillToll').textContent = (settings.tollPercent).toFixed(1) + '%';
+      $('#pillVat').textContent  = (settings.vatPercent).toFixed(1) + '%';
+      $('#pillMargin').textContent = (settings.profitMargin || 15).toFixed(1) + '%';
+    }
+
+    const fmt = (v) => new Intl.NumberFormat(settings.currencyLocale || 'de-DE', {
+      style: 'currency',
+      currency: (settings.currencyLocale === 'en-US' ? 'USD' : 'EUR')
+    }).format(v || 0);
+
+    // ========== Theme (Original) ==========
+    function applyTheme(t){
+      document.documentElement.setAttribute('data-theme', t);
+      const b = $('#btnTheme');
+      if (b) b.textContent = (t === 'light') ? '☀️' : '🌙';
+      localStorage.setItem(THEME_KEY, t);
+    }
+    function toggleTheme(){
+      const cur = localStorage.getItem(THEME_KEY) || 'dark';
+      const next = (cur === 'dark') ? 'light' : 'dark';
+      applyTheme(next);
+    }
+
+    // ========== Helpers (Original) ==========
+    function factorForService(service){
+      return service === 'ON'
+        ? (+settings.onVolFactor || 167)
+        : (+settings.volumetricFactor || 150);
+    }
+    function chargeableVolWeight(len,wid,hei, factor){
+      const L = +len||0, B = +wid||0, H = +hei||0;
+      const volM3 = (L/100) * (B/100) * (H/100);
+      const f = factor ?? (+settings.volumetricFactor || 150);
+      return volM3 * f;
+    }
+    function gurtmass(len,wid,hei){ const L=+len||0,B=+wid||0,H=+hei||0; return L + 2*B + 2*H; }
+
+    const PKT_MAX = { L: 200, W: 80, H: 60, GM: 300, KG: 40 };
+    const SORTER_LIMIT = { L: 120, W: 60, H: 60 };
+    
+    function isEuroPalletBase(L, W){
+      const a = Math.round(+L || 0);
+      const b = Math.round(+W || 0);
+      const pair = (x, y, u, v) => ((x === u && y === v) || (x === v && y === u));
+      return pair(a, b, 120, 80) || pair(a, b, 80, 60);
+    }
+
+    function parsePkgBrackets(){
+      return (settings.pkgBrackets||'').split(',')
+        .map(s => s.trim()).filter(Boolean)
+        .map(s => {
+          const [m,p] = s.split(':').map(q=>q.trim());
+          return { max: +m, price: +p };
+        }).sort((a,b) => a.max - b.max);
+    }
+
+    // ========== Pricing Functions (Original) ==========
+    function pricePaketdienst(r){
+      const brackets = parsePkgBrackets();
+      const weightReal = Math.ceil(+r.weight || 0);
+      const weightVol  = Math.ceil(chargeableVolWeight(r.len, r.wid, r.hei));
+      const w = Math.max(weightReal, weightVol);
+      let base = 0;
+      for (const b of brackets){ if (w <= b.max){ base = b.price; break; } }
+      if (base === 0 && brackets.length) base = brackets[brackets.length-1].price;
+      let sur = 0;
+      if (r.pkgPrivate) sur += +settings.pkgPrivate || 0;
+      if (r.pkgIsland)  sur += +settings.pkgIsland  || 0;
+      if (r.pkgBulky)   sur += +settings.pkgBulky   || 0;
+      return Math.max(0, base + sur);
+    }
+
+    function priceON(r){
+      const weightReal = Math.ceil(+r.weight || 0);
+      const weightVol  = Math.ceil(chargeableVolWeight(r.len, r.wid, r.hei, +settings.onVolFactor || 167));
+      const w = Math.max(weightReal, weightVol);
+      let price = +settings.onBase || 0;
+      const thr = +settings.onThreshold || 3;
+      if (w > thr) price += (w - thr) * (+settings.onKgAbove4 || 0);
+      if (r.onTime === 'BY12') price += +settings.onBy12 || 0;
+      if (r.onTime === 'BY10') price += +settings.onBy10 || 0;
+      if (r.onTime === 'BY9')  price += +settings.onBy9  || 0;
+      if (r.onPrivate) price += +settings.onPrivate || 0;
+
+      const L = +r.len || 0, W = +r.wid || 0, H = +r.hei || 0;
+      const maxDim = Math.max(L, W, H);
+      if (maxDim > 350) price += +settings.onXXXL || 0;
+      else if (maxDim >= 300) price += +settings.onXXL || 0;
+      else if (maxDim > 249)  price += +settings.onXL  || 0;
+
+      const gm = gurtmass(r.len, r.wid, r.hei);
+      if (gm > 500)      price += +settings.onGurt5 || 0;
+      else if (gm > 400) price += +settings.onGurt4 || 0;
+      else if (gm > 300) price += +settings.onGurt3 || 0;
+
+      return Math.max(0, price);
+    }
+
+    const sgBrackets = [
+      { max: 3,  price: 17.50 },{ max: 4,  price: 18.37 },{ max: 5,  price: 19.24 },
+      { max: 6,  price: 20.11 },{ max: 7,  price: 20.98 },{ max: 8,  price: 21.85 },
+      { max: 9,  price: 22.72 },{ max: 10, price: 23.59 },{ max: 11, price: 24.46 },
+      { max: 12, price: 25.33 },{ max: 13, price: 26.20 },{ max: 14, price: 27.07 },
+      { max: 15, price: 27.94 },{ max: 16, price: 28.81 },{ max: 17, price: 29.68 },
+      { max: 18, price: 30.55 },{ max: 19, price: 31.42 },{ max: 20, price: 32.29 },
+      { max: 21, price: 33.16 },{ max: 22, price: 34.03 },{ max: 23, price: 34.90 },
+      { max: 24, price: 35.77 },{ max: 25, price: 36.64 },{ max: 26, price: 37.51 },
+      { max: 27, price: 38.38 },{ max: 28, price: 39.25 },{ max: 29, price: 40.12 },
+      { max: 30, price: 40.99 },{ max: 31, price: 41.86 },{ max: 32, price: 42.73 },
+      { max: 33, price: 43.60 },{ max: 34, price: 44.47 },{ max: 35, price: 45.34 },
+      { max: 36, price: 46.21 },{ max: 37, price: 47.08 },{ max: 38, price: 47.95 },
+      { max: 39, price: 48.82 },{ max: 40, price: 49.69 },
+    ];
+    const sgRate40To100 = 0.87;
+    const sgRate100To300 = 0.77;
+    const sgRateAbove300 = 0.67;
+
+    function priceSGPackage(r){
+      const weightReal = +r.weight || 0;
+      const weightVol  = chargeableVolWeight(r.len, r.wid, r.hei);
+      const w = Math.max(weightReal, weightVol);
+      if (w <= 0) return 0;
+      let base = 0;
+      for (const b of sgBrackets){ if (w <= b.max){ base = b.price; break; } }
+      if (base === 0){
+        const price40 = sgBrackets[sgBrackets.length-1].price;
+        if (w <= 100) base = price40 + (w - 40) * sgRate40To100;
+        else if (w <= 300) base = price40 + (100 - 40) * sgRate40To100 + (w - 100) * sgRate100To300;
+        else base = price40 + (100 - 40) * sgRate40To100 + (300 - 100) * sgRate100To300 + (w - 300) * sgRateAbove300;
+      }
+      let timeMul = 0;
+      if (r.sgTime === '24') timeMul = 0.35; 
+      else if (r.sgTime === 'M12') timeMul = 2.22;
+      else if (r.sgTime === 'T10') timeMul = 4.72; 
+      else if (r.sgTime === 'T9') timeMul = 6.72;
+      base += w * timeMul;
+
+      let sur = 0;
+      const L = +r.len || 0, W = +r.wid || 0, H = +r.hei || 0;
+      const maxDim = Math.max(L, W, H);
+      const gm = gurtmass(r.len, r.wid, r.hei);
+      if (r.sgNotBand)      sur += +settings.sgNotBand      || 0;
+      if (r.sgNotStack)     sur += +settings.sgNotStack     || 0;
+      if (r.sgSperrig)      sur += +settings.sgSperrig      || 0;
+      if (r.sgPickup)       sur += +settings.sgPickup       || 0;
+      if (r.sgPrivate)      sur += +settings.sgPrivate      || 0;
+      if (r.sgAppointment)  sur += +settings.sgAppointment  || 0;
+      if (maxDim > 350)       sur += +settings.sgXXXL || 0;
+      else if (maxDim >= 300) sur += +settings.sgXXL  || 0;
+      else if (maxDim > 249)  sur += +settings.sgXL   || 0;
+      if (gm > 500)      sur += +settings.sgGurt5 || 0;
+      else if (gm > 400) sur += +settings.sgGurt4 || 0;
+      else if (gm > 300) sur += +settings.sgGurt3 || 0;
+      return Math.max(0, base + sur);
+    }
+
+    function priceSGPallet(r){
+      const weightReal = +r.weight || 0;
+      const weightVol  = chargeableVolWeight(r.len, r.wid, r.hei);
+      const w = Math.max(weightReal, weightVol);
+      if (w <= 0) return 0;
+      let base;
+      let inc = 0.41;
+      const thr = 100;
+      switch (r.sgTime){
+        case '24': base = 107.5; break;
+        case 'M12': base = 142.5; break;
+        case 'T10': base = 167.5; break;
+        case 'T9': base = 187.5; break;
+        default: base = 84; break; // '48'
+      }
+      if (w > thr) base = base + (w - thr) * inc;
+      let sur = 0;
+      const L = +r.len || 0, W = +r.wid || 0, H = +r.hei || 0;
+      const maxDim = Math.max(L, W, H);
+      const gm = gurtmass(r.len, r.wid, r.hei);
+      if (r.sgNotBand)      sur += +settings.sgNotBand      || 0;
+      if (r.sgNotStack)     sur += +settings.sgNotStack     || 0;
+      if (r.sgSperrig)      sur += +settings.sgSperrig      || 0;
+      if (r.sgPickup)       sur += +settings.sgPickup       || 0;
+      if (r.sgPrivate)      sur += +settings.sgPrivate      || 0;
+      if (r.sgAppointment)  sur += +settings.sgAppointment  || 0;
+      if (maxDim > 350)       sur += +settings.sgXXXL || 0;
+      else if (maxDim >= 300) sur += +settings.sgXXL  || 0;
+      else if (maxDim > 249)  sur += +settings.sgXL   || 0;
+      if (gm > 500)      sur += +settings.sgGurt5 || 0;
+      else if (gm > 400) sur += +settings.sgGurt4 || 0;
+      else if (gm > 300) sur += +settings.sgGurt3 || 0;
+      return Math.max(0, base + sur);
+    }
+
+    function priceRow(r){
+      switch (r.service){
+        case 'PAKET': return pricePaketdienst(r);
+        case 'ON':    return priceON(r);
+        case 'SG_P':  return priceSGPackage(r);
+        case 'SG_L':  return priceSGPallet(r);
+        default:      return 0;
+      }
+    }
+
+    function classifyPaket(r){
+      const weight = Math.ceil(+r.weight || 0);
+      const L = Math.ceil(+r.len || 0);
+      const W = Math.ceil(+r.wid || 0);
+      const H = Math.ceil(+r.hei || 0);
+      const gm = gurtmass(L, W, H);
+      if (weight === 0) return '';
+      if (weight > PKT_MAX.KG || L > PKT_MAX.L || W > PKT_MAX.W || H > PKT_MAX.H || gm > PKT_MAX.GM) {
+        return 'kein Paket, bitte Stückgut Paket wählen';
+      }
+      if (L > SORTER_LIMIT.L || W > SORTER_LIMIT.W || H > SORTER_LIMIT.H) {
+        return 'nicht bandfähig';
+      }
+      return '';
+    }
+
+    function autoAdjustRow(r){
+      r._autoMsg = '';
+      const L = +r.len || 0;
+      const W = +r.wid || 0;
+      const H = +r.hei || 0;
+      const weight = Math.ceil(+r.weight || 0);
+      const gm = gurtmass(L, W, H);
+
+      if (!r.pieceOnly && isEuroPalletBase(L, W) && H > 0 && r.service !== 'SG_L'){
+        r._autoMsg = 'Palettenmaß erkannt → Stückgut Palette';
+        r.service  = 'SG_L';
+      }
+
+      if (r._pendingOnTime && r.service !== 'ON'){
+        r.service  = 'ON';
+        r.onTime   = r._pendingOnTime;
+        r._autoMsg = 'Terminzustellung gewählt → OverNight';
+        r._pendingOnTime = null;
+      }
+
+      if (r.service === 'PAKET'){
+        const note = classifyPaket(r);
+        if (note === 'nicht bandfähig'){
+          if (!r.pkgBulky) {
+            r.pkgBulky = true;
+            r._autoMsg = 'Nicht bandfähig: Sperrgut aktiviert';
+          }
+        } else if (note === 'kein Paket, bitte Stückgut Paket wählen'){
+          r.service = 'SG_P';
+          r._autoMsg = 'Kein Paket → Stückgut Paket';
+        }
+      }
+
+      if (r.service === 'SG_P' || r.service === 'SG_L'){
+        if (L > SORTER_LIMIT.L || W > SORTER_LIMIT.W || H > SORTER_LIMIT.H){
+          if (!r.sgNotBand)  r.sgNotBand = true;
+          if (!r.sgSperrig)  r.sgSperrig = true;
+          if (!r._autoMsg)   r._autoMsg = 'Über Sorter-Limit → Zuschläge (nicht bandfähig & sperrig)';
+        }
+      }
+    }
+
+    function computeSurcharges(r){
+      const list = [];
+      const L = +r.len || 0;
+      const W = +r.wid || 0;
+      const H = +r.hei || 0;
+      const maxDim = Math.max(L, W, H);
+      const gm = gurtmass(r.len, r.wid, r.hei);
+      switch(r.service){
+        case 'PAKET':
+          if (r.pkgPrivate) list.push(['Privatadresse', +settings.pkgPrivate || 0]);
+          if (r.pkgIsland)  list.push(['Insel',        +settings.pkgIsland  || 0]);
+          if (r.pkgBulky)   list.push(['Sperrgut',     +settings.pkgBulky   || 0]);
+          const clsNote = classifyPaket(r);
+          if (clsNote === 'nicht bandfähig') list.push(['nicht bandfähig', 0]);
+          break;
+        case 'ON':
+          if (r.onTime === 'BY12') list.push(['bis 12 Uhr', +settings.onBy12 || 0]);
+          if (r.onTime === 'BY10') list.push(['bis 10 Uhr', +settings.onBy10 || 0]);
+          if (r.onTime === 'BY9')  list.push(['bis 9 Uhr',  +settings.onBy9  || 0]);
+          if (r.onPrivate) list.push(['Privatadresse', +settings.onPrivate || 0]);
+          if (maxDim > 350)        list.push(['XXXL Länge', +settings.onXXXL || 0]);
+          else if (maxDim >= 300)  list.push(['XXL Länge',  +settings.onXXL  || 0]);
+          else if (maxDim > 249)   list.push(['XL Länge',   +settings.onXL   || 0]);
+          if (gm > 500)      list.push(['Gurtmaß > 5 m', +settings.onGurt5 || 0]);
+          else if (gm > 400) list.push(['Gurtmaß > 4 m', +settings.onGurt4 || 0]);
+          else if (gm > 300) list.push(['Gurtmaß > 3 m', +settings.onGurt3 || 0]);
+          break;
+        case 'SG_P':
+        case 'SG_L':
+          if (r.sgNotBand)      list.push(['nicht bandfähig', +settings.sgNotBand || 0]);
+          if (r.sgSperrig)      list.push(['sperrig',        +settings.sgSperrig  || 0]);
+          if (r.sgNotStack)     list.push(['nicht stapelbar', +settings.sgNotStack || 0]);
+          if (r.sgPickup)       list.push(['Abholung',         +settings.sgPickup   || 0]);
+          if (r.sgPrivate)      list.push(['Privatadresse',    +settings.sgPrivate  || 0]);
+          if (r.sgAppointment)  list.push(['Terminzustellung', +settings.sgAppointment || 0]);
+          if (maxDim > 350)        list.push(['XXXL Länge', +settings.sgXXXL || 0]);
+          else if (maxDim >= 300)  list.push(['XXL Länge',  +settings.sgXXL  || 0]);
+          else if (maxDim > 249)   list.push(['XL Länge',   +settings.sgXL   || 0]);
+          if (gm > 500)      list.push(['Gurtmaß > 5 m', +settings.sgGurt5 || 0]);
+          else if (gm > 400) list.push(['Gurtmaß > 4 m', +settings.sgGurt4 || 0]);
+          else if (gm > 300) list.push(['Gurtmaß > 3 m', +settings.sgGurt3 || 0]);
+          break;
+      }
+      return list;
+    }
+
+    // ========== Data Model (mit Gruppierung wie Original) ==========
+    let rows = [];
+    let selectedCustomer = null;
+
+    function addRow(data={}){
+      let pieceOnly = !!data.pieceOnly;
+      let groupId;
+      let svc = 'PAKET';
+      if (pieceOnly) {
+        const lastService = [...rows].reverse().find(x => !x.pieceOnly);
+        if (lastService) { groupId = lastService.groupId; svc = lastService.service; }
+        else { pieceOnly = false; }
+      }
+      const id = crypto.randomUUID();
+      if (!pieceOnly) groupId = id;
+
+      const r = {
+        id, groupId,
+        service: data.service || svc,
+        pieceOnly,
+        weight: '', len: '', wid: '', hei: '',
+        pkgPrivate: false, pkgIsland: false, pkgBulky: false,
+        onTime: 'NONE', onPrivate: false,
+        sgNotBand: false, sgNotStack: false, sgPickup: false,
+        sgPrivate: false, sgAppointment: false, sgSperrig: false,
+        sgTime: '48', sgPal: false,
+        _pendingOnTime: null,
+        _autoMsg: '',
+        note: data.note || '',
+        ...data,
+      };
+      rows.push(r);
+      renderRow(r);
+      recalcAll();
+    }
+
+    function removeRow(id){
+      rows = rows.filter(x => x.id !== id);
+      $(`#row-${id}`)?.remove();
+      $(`#row-dim-${id}`)?.remove();
+      $(`#row-note-${id}`)?.remove();
+      recalcAll();
+    }
+
+    function duplicateRow(id){
+      const src = rows.find(x => x.id === id);
+      if (!src) return;
+      const {id:_, groupId: __, ...rest} = src;
+      addRow({...rest});
+    }
+
+    // ========== Render Row ==========
+    function renderRow(r){
+      if (r.pieceOnly){
+        const trp = el('tr', { id:'row-'+r.id });
+        trp.append(
+          el('td', {}, el('span',{class:'chip'}, rows.length)),
+          el('td', {class:'cell-service'}, el('span', {class:'badge info'}, 'Nur Packstück'))
+        );
+        
+        function numInput(key, ph=''){
+          return el('input',{
+            type:'number', step:'0.01', value:(r[key] ?? ''), placeholder:ph,
+            oninput:e=>{
+              const raw = parseFloat(e.target.value);
+              const val = (!isNaN(raw) && raw > 0) ? Math.ceil(raw) : 0;
+              r[key] = val;
+              e.target.value = val ? String(val) : '';
+              recalcAll();
+            }
+          });
+        }
+
+        trp.append(
+          el('td', { colspan:'6' },
+            el('div',{class:'dims'},
+              el('span',{class:'dim-lab'}, 'L[cm]'), numInput('len',''),
+              el('span',{class:'sep'}, '×'),
+              el('span',{class:'dim-lab'}, 'H[cm]'), numInput('hei',''),
+              el('span',{class:'sep'}, '×'),
+              el('span',{class:'dim-lab'}, 'B[cm]'), numInput('wid',''),
+              el('span',{class:'weight-group'}, el('span',{class:'dim-lab'}, 'Gewicht'), numInput('weight','kg'))
+            )
+          )
+        );
+        trp.append(
+          el('td', {}, el('button',{class:'btn danger', onclick:()=>removeRow(r.id)}, 'Löschen'))
+        );
+        $('#rows').append(trp);
+        return;
+      }
+
+      const tr = el('tr', { id:'row-'+r.id });
+      const svcSel = el('select', {onchange:e=>{
+          r.service = e.target.value;
+          if (r.service === 'SG_P' || r.service === 'SG_L'){ if (!r.sgTime) r.sgTime = '48'; }
+          updateOptions(); recalcAll();
+        }},
+        el('option',{value:'PAKET'}, 'Paketdienst'),
+        el('option',{value:'ON'},    'OverNight'),
+        el('option',{value:'SG_P'},  'Stückgut Paket'),
+        el('option',{value:'SG_L'},  'Stückgut Palette')
+      );
+      svcSel.value = r.service;
+
+      function numInput(key, ph=''){
+        return el('input',{
+          type:'number', step:'0.01', value:(r[key] ?? ''), placeholder:ph,
+          oninput:e=>{
+            const raw = parseFloat(e.target.value);
+            const val = (!isNaN(raw) && raw > 0) ? Math.ceil(raw) : 0;
+            r[key] = val;
+            e.target.value = val ? String(val) : '';
+            recalcAll();
+          }
+        });
+      }
+
+      const optWrap = el('div', {class:'opts'});
+      function updateOptions(){
+        optWrap.replaceChildren();
+        if (r.service==='PAKET'){
+          const termSel = el('select', { onchange: e => {
+              const v = e.target.value;
+              if (v !== 'NONE') {
+                r._pendingOnTime = v;
+              } else {
+                r._pendingOnTime = null;
+              }
+              recalcAll();
+            }},
+            el('option',{value:'NONE', selected:true}, 'kein Termin (Standard)'),
+            el('option',{value:'BY12'}, 'Zustellung bis 12 Uhr'),
+            el('option',{value:'BY10'}, 'Zustellung bis 10 Uhr'),
+            el('option',{value:'BY9'},  'Zustellung bis 9 Uhr')
+          );
+          const termLabel = el('label',{}, termSel, ' Termin (autom. OverNight)');
+          optWrap.append(
+            termLabel,
+            el('label',{}, el('input',{type:'checkbox', checked:r.pkgPrivate, onchange:e=>{r.pkgPrivate=e.target.checked; recalcAll();}}), ' Privatadresse'),
+            el('label',{}, el('input',{type:'checkbox', checked:r.pkgIsland, onchange:e=>{r.pkgIsland=e.target.checked; recalcAll();}}), ' Insel'),
+            el('label',{}, el('input',{type:'checkbox', checked:r.pkgBulky, onchange:e=>{r.pkgBulky=e.target.checked; recalcAll();}}), ' Sperrgut (auto)')
+          );
+        }
+        if (r.service==='ON'){
+          const sel = el('select',{onchange:e=>{r.onTime=e.target.value; recalcAll();}},
+            el('option',{value:'NONE', selected:r.onTime==='NONE'}, 'keine Zeitoption'),
+            el('option',{value:'BY12', selected:r.onTime==='BY12'}, 'Zustellung bis 12 Uhr'),
+            el('option',{value:'BY10', selected:r.onTime==='BY10'}, 'bis 10 Uhr'),
+            el('option',{value:'BY9',  selected:r.onTime==='BY9'},  'bis 9 Uhr')
+          );
+          optWrap.append(sel, el('label',{}, el('input',{type:'checkbox', checked:r.onPrivate, onchange:e=>{r.onPrivate=e.target.checked; recalcAll();}}), ' Privatadresse'));
+        }
+        if (r.service==='SG_P' || r.service==='SG_L'){
+          const sgSel = el('select',{onchange:e=>{ r.sgTime = e.target.value; recalcAll(); }},
+            el('option',{value:'48', selected:r.sgTime==='48'}, '48/72 h'),
+            el('option',{value:'24', selected:r.sgTime==='24'}, '24 h'),
+            el('option',{value:'M12', selected:r.sgTime==='M12'}, 'Mittag (12 Uhr)'),
+            el('option',{value:'T10', selected:r.sgTime==='T10'}, '10 Uhr'),
+            el('option',{value:'T9',  selected:r.sgTime==='T9'},  '9 Uhr')
+          );
+          optWrap.append(
+            sgSel,
+            el('label',{}, el('input',{type:'checkbox', checked:r.sgNotBand, onchange:e=>{r.sgNotBand=e.target.checked; recalcAll();}}), ' nicht bandfähig (auto)'),
+            el('label',{}, el('input',{type:'checkbox', checked:r.sgSperrig, onchange: e => { r.sgSperrig = e.target.checked; recalcAll(); }}), ' sperrig (auto)'),
+            el('label',{}, el('input',{type:'checkbox', checked:r.sgNotStack, onchange: e => { r.sgNotStack = e.target.checked; recalcAll(); }}), ' nicht stapelbar'),
+            el('label',{}, el('input',{type:'checkbox', checked:r.sgPickup, onchange: e => { r.sgPickup = e.target.checked; recalcAll(); }}), ' Abholung anderes Gebiet'),
+            el('label',{}, el('input',{type:'checkbox', checked:r.sgPrivate, onchange: e => { r.sgPrivate = e.target.checked; recalcAll(); }}), ' Privatadresse'),
+            el('label',{}, el('input',{type:'checkbox', checked:r.sgAppointment, onchange: e => { r.sgAppointment = e.target.checked; recalcAll(); }}), ' Terminzustellung (12 Uhr)')
+          );
+        }
+      }
+
+      r._updateOptions = updateOptions;
+
+      const msgDiv = el('div', { id: 'msg-' + r.id, class: 'auto-msg' });
+      const surList = el('div',{class:'surcharges mono muted', id:'sur-'+r.id});
+      const optsCell = el('td',{}, msgDiv, optWrap, surList);
+
+      tr.append(
+        el('td',{}, el('span',{class:'chip'}, rows.length)),
+        el('td',{class:'cell-service'}, svcSel),
+        el('td',{class:'center'}, el('span',{class:'metric-pill mono cell-weight'}, '—')),
+        el('td',{class:'center'}, el('span',{class:'metric-pill mono cell-gurt'},   '—')),
+        el('td',{class:'center'}, el('span',{class:'metric-pill mono cell-vol'},    '—')),
+        optsCell,
+        el('td', {class:'right'}, el('span',{class:'metric-pill mono cell-total'}, fmt(0))),
+        el('td',{}, el('div',{class:'row-actions'},
+          el('button',{class:'btn', onclick:()=>{ duplicateRow(r.id); }}, 'Duplizieren'),
+          el('button',{class:'btn danger', onclick:()=>removeRow(r.id)}, 'Löschen')
+        ))
+      );
+      $('#rows').append(tr);
+
+      const tr2 = el('tr', { id: 'row-dim-'+r.id });
+      tr2.append(
+        el('td',{}),
+        el('td', {colspan:'6'},
+          el('div',{class:'dims'},
+            el('span',{class:'dim-lab'}, 'L[cm]'), numInput('len',''),
+            el('span',{class:'sep'}, '×'),
+            el('span',{class:'dim-lab'}, 'H[cm]'), numInput('hei',''),
+            el('span',{class:'sep'}, '×'),
+            el('span',{class:'dim-lab'}, 'B[cm]'), numInput('wid',''),
+            el('span',{class:'weight-group'}, el('span',{class:'dim-lab'}, 'Gewicht'), numInput('weight','kg'))
+          )
+        ),
+        el('td', {colspan:'1'})
+      );
+      $('#rows').append(tr2);
+
+      const tr3 = el('tr', { id: 'row-note-'+r.id });
+      tr3.append(
+        el('td', {}),
+        el('td', {colspan:'7'},
+          el('div', {class:'note-field'},
+            el('label', {class:'small muted'}, '📝 Notiz:'),
+            el('textarea', {
+              placeholder: 'Bemerkungen zu diesem Packstück...',
+              value: r.note || '',
+              oninput: e => { r.note = e.target.value; },
+              style: 'margin-top: 4px; min-height: 50px;'
+            })
+          )
+        )
+      );
+      $('#rows').append(tr3);
+
+      updateOptions();
+    }
+
+    // ========== Calculation (EXACT wie Original mit Gruppierung) ==========
+    function recalcAll(){
+      const groups = {};
+      for (const r of rows){
+        if (!groups[r.groupId]) groups[r.groupId] = { serviceRow: null, pieces: [] };
+        if (r.pieceOnly) groups[r.groupId].pieces.push(r);
+        else groups[r.groupId].serviceRow = r;
+      }
+      let sub = 0, fuel = 0, toll = 0;
+      let totalSell = 0;
+
+      for (const gid of Object.keys(groups)){
+        const grp = groups[gid];
+        const svcRow = grp.serviceRow;
+        if (!svcRow) continue;
+
+        autoAdjustRow(svcRow);
+        const rowElDom = document.querySelector('#row-' + svcRow.id);
+        if (rowElDom) {
+          const svcSelect = rowElDom.querySelector('.cell-service select');
+          if (svcSelect && svcSelect.value !== svcRow.service) {
+            svcSelect.value = svcRow.service;
+          }
+        }
+        if (typeof svcRow._updateOptions === 'function') {
+          svcRow._updateOptions();
+        }
+
+        let sumReal = 0;
+        let sumVol  = 0;
+        let maxL=0, maxW=0, maxH=0;
+        const allRows = [svcRow, ...grp.pieces];
+        const vFactor = factorForService(svcRow.service);
+
+        for (const p of allRows){
+          autoAdjustRow(p);
+          const w = +p.weight || 0;
+          sumReal += w;
+          const vw = chargeableVolWeight(p.len, p.wid, p.hei, vFactor);
+          sumVol += vw;
+          maxL = Math.max(maxL, +p.len || 0);
+          maxW = Math.max(maxW, +p.wid || 0);
+          maxH = Math.max(maxH, +p.hei || 0);
+        }
+
+        svcRow._aggReal = sumReal;
+        svcRow._aggVol  = sumVol;
+        svcRow._maxL = maxL; svcRow._maxW = maxW; svcRow._maxH = maxH;
+
+        let cls = '';
+        let rowPrice = 0;
+        if (svcRow.service === 'PAKET') {
+          cls = classifyPaket({ weight: sumReal, len: maxL, wid: maxW, hei: maxH });
+          if (cls === 'kein Paket, bitte Stückgut Paket wählen') {
+            if (svcRow.service === 'PAKET') {
+              svcRow.service = 'SG_P';
+              svcRow._autoMsg = 'Kein Paket → Stückgut Paket';
+              cls = '';
+              const rowElDom2 = document.querySelector('#row-' + svcRow.id);
+              if (rowElDom2) {
+                const svcSelect2 = rowElDom2.querySelector('.cell-service select');
+                if (svcSelect2) svcSelect2.value = svcRow.service;
+              }
+              if (typeof svcRow._updateOptions === 'function') svcRow._updateOptions();
+            }
+          }
+          if (cls === 'nicht bandfähig' && svcRow.service === 'PAKET') {
+            if (!svcRow.pkgBulky) {
+              svcRow.pkgBulky = true;
+              svcRow._autoMsg = 'Nicht bandfähig → Sperrgut aktiviert';
+            }
+          }
+          if (svcRow.service === 'PAKET') {
+            let sumPrice = 0;
+            for (const p of allRows) {
+              const pieceTmp = Object.assign({}, svcRow, {
+                weight: p.weight,
+                len: p.len,
+                wid: p.wid,
+                hei: p.hei
+              });
+              sumPrice += pricePaketdienst(pieceTmp);
+            }
+            rowPrice = sumPrice;
+          }
+        }
+        if (svcRow.service !== 'PAKET') {
+          const tmp = Object.assign({}, svcRow, { weight: sumReal, len: maxL, wid: maxW, hei: maxH });
+          rowPrice = priceRow(tmp);
+        }
+
+        // Apply customer discount
+        let discount = 0;
+        if (selectedCustomer && selectedCustomer.rabatt && selectedCustomer.rabatt > 0){
+          discount = (rowPrice * selectedCustomer.rabatt) / 100;
+          rowPrice -= discount;
+        }
+
+        const rowEl = $(`#row-${svcRow.id}`);
+        if (rowEl){
+          const cellVol  = rowEl.querySelector('.cell-vol');
+          const cellGurt = rowEl.querySelector('.cell-gurt');
+          const cellWgt  = rowEl.querySelector('.cell-weight');
+          if (cellVol)  cellVol.textContent  = sumVol ? sumVol.toFixed(2) : '—';
+          if (cellGurt) cellGurt.textContent = (maxL||maxW||maxH) ? gurtmass(maxL, maxW, maxH).toFixed(0) : '—';
+          if (cellWgt)  cellWgt.textContent  = sumReal ? sumReal.toFixed(0) : '—';
+
+          const cellTotal = rowEl.querySelector('.cell-total');
+          if (cellTotal) cellTotal.textContent = (cls === 'kein Paket, bitte Stückgut Paket wählen') ? cls : fmt(rowPrice);
+
+          // Calculate sell price with global margin
+          const globalMargin = (+settings.profitMargin || 15) / 100;
+          const sellPrice = rowPrice * (1 + globalMargin);
+          svcRow._cost = rowPrice;
+          svcRow._sell = sellPrice;
+
+          const list = computeSurcharges(Object.assign({}, svcRow, {
+            weight: sumReal, len: maxL, wid: maxW, hei: maxH
+          }));
+          const surDiv = document.querySelector('#sur-' + svcRow.id);
+          if (surDiv){
+            surDiv.innerHTML = '';
+            if (list.length > 0){
+              surDiv.style.display = 'block';
+              for (const [lbl, amt] of list){
+                const item = document.createElement('div');
+                item.style.display = 'flex';
+                item.style.justifyContent = 'space-between';
+                item.style.gap = '8px';
+                const spanLbl  = document.createElement('span'); spanLbl.textContent = lbl;
+                const spanAmt  = document.createElement('span'); spanAmt.textContent = fmt(amt);
+                item.append(spanLbl, spanAmt);
+                surDiv.append(item);
+              }
+            } else {
+              surDiv.style.display = 'none';
+            }
+          }
+          const msgDiv = document.querySelector('#msg-' + svcRow.id);
+          if (msgDiv) {
+            if (svcRow._autoMsg) {
+              msgDiv.textContent = svcRow._autoMsg;
+              msgDiv.classList.add('show');
+            } else {
+              msgDiv.textContent = '';
+              msgDiv.classList.remove('show');
+            }
+          }
+        }
+
+        sub += rowPrice;
+        totalSell += svcRow._sell || 0;
+        fuel += rowPrice * ((+settings.fuelPercent || 0) / 100);
+        const pct = (svcRow.service === 'ON') ? 0 : ((+settings.tollPercent || 0) / 100);
+        toll += rowPrice * pct;
+      }
+
+      let chipIdx = 1;
+      for (const r of rows){
+        if (!r.pieceOnly){
+          const chip = document.querySelector(`#row-${r.id} .chip`);
+          if (chip) chip.textContent = chipIdx++;
+        }
+      }
+
+      const netInc = sub + fuel + toll;
+      const vat = netInc * ((+settings.vatPercent || 0) / 100);
+      const gross = netInc + vat;
+
+      $('#sumNet').textContent    = fmt(sub);
+      $('#sumFuel').textContent   = fmt(fuel);
+      $('#sumToll').textContent   = fmt(toll);
+      $('#sumVat').textContent    = fmt(vat);
+      $('#sumGross').textContent  = fmt(gross);
+
+      // Sell price calculations with global margin
+      const globalMargin = (+settings.profitMargin || 15) / 100;
+      const sellNettoTotal = totalSell;
+      const marginAmount = totalSell - sub;
+      
+      const sellFuel = totalSell * ((+settings.fuelPercent || 0) / 100);
+      const sellTollCount = rows.filter(r => !r.pieceOnly && r.service !== 'ON').length;
+      const sellToll = totalSell * ((+settings.tollPercent || 0) / 100) * (sellTollCount / (rows.filter(r => !r.pieceOnly).length || 1));
+      const sellNetInc = totalSell + sellFuel + sellToll;
+      const sellVat = sellNetInc * ((+settings.vatPercent || 0) / 100);
+      const sellGross = sellNetInc + sellVat;
+
+      $('#pillMargin').textContent = (settings.profitMargin || 15).toFixed(1) + '%';
+      $('#profitAmount').textContent = fmt(marginAmount);
+      $('#sellNettoVal').textContent = fmt(sellNettoTotal);
+      $('#marginAmount').textContent = fmt(marginAmount);
+      $('#sellBruttoVal').textContent = fmt(sellGross);
+    }
+
+    // ========== Customer Integration ==========
+    function loadCustomers(){
+      const stored = localStorage.getItem(CUSTOMERS_KEY);
+      if (!stored) return [];
+      try { return JSON.parse(stored); } catch(e){ return []; }
+    }
+
+    function refreshCustomerSelect(){
+      const customers = loadCustomers();
+      const sel = $('#customerSelect');
+      sel.innerHTML = '<option value="">-- Kunde wählen --</option>';
+      customers.forEach(c => {
+        sel.append(el('option', {value: c.id}, `${c.name} (${c.ort || 'kein Ort'})`));
+      });
+    }
+
+    $('#customerSelect').onchange = (e) => {
+      const customers = loadCustomers();
+      const cust = customers.find(c => c.id === e.target.value);
+      selectedCustomer = cust || null;
+      updateCustomerDisplay();
+      recalcAll();
+    };
+
+    $('#btnRefreshCustomers').onclick = () => {
+      refreshCustomerSelect();
+      alert('Kundenliste aktualisiert!');
+    };
+
+    function updateCustomerDisplay(){
+      const display = $('#customerDisplay');
+      const info = $('#customerRabattInfo');
+      if (selectedCustomer){
+        display.textContent = selectedCustomer.name;
+        display.style.display = 'inline-flex';
+        if (selectedCustomer.rabatt && selectedCustomer.rabatt > 0){
+          info.textContent = `Rabatt: ${selectedCustomer.rabatt}%`;
+        } else {
+          info.textContent = '';
+        }
+      } else {
+        display.textContent = '';
+        display.style.display = 'none';
+        info.textContent = '';
+      }
+    }
+
+    // ========== Save/Load/Templates (simplified - add full implementations like before) ==========
+    function getSavedCalcs(){
+      const stored = localStorage.getItem(CALCS_KEY);
+      if (!stored) return [];
+      try { return JSON.parse(stored); } catch(e){ return []; }
+    }
+
+    function saveCalcToStorage(name, notes){
+      const calcs = getSavedCalcs();
+      const newCalc = {
+        id: Date.now().toString(),
+        name, notes,
+        date: new Date().toISOString(),
+        customer: selectedCustomer,
+        rows: JSON.parse(JSON.stringify(rows)),
+        settings: {...settings}
+      };
+      calcs.unshift(newCalc);
+      localStorage.setItem(CALCS_KEY, JSON.stringify(calcs));
+      return newCalc;
+    }
+
+    function loadCalcFromStorage(id){
+      const calcs = getSavedCalcs();
+      const calc = calcs.find(c => c.id === id);
+      if (!calc) return;
+
+      rows = [];
+      $('#rows').innerHTML = '';
+      
+      if (calc.customer){
+        selectedCustomer = calc.customer;
+        $('#customerSelect').value = calc.customer.id;
+        updateCustomerDisplay();
+      }
+
+      calc.rows.forEach(r => addRow(r));
+      recalcAll();
+    }
+
+    function deleteCalcFromStorage(id){
+      let calcs = getSavedCalcs();
+      calcs = calcs.filter(c => c.id !== id);
+      localStorage.setItem(CALCS_KEY, JSON.stringify(calcs));
+    }
+
+    $('#btnSave').onclick = () => {
+      if (rows.length === 0){
+        alert('Keine Packstücke zum Speichern!');
+        return;
+      }
+      $('#saveCalcName').value = '';
+      $('#saveCalcNotes').value = '';
+      $('#dlgSave').showModal();
+    };
+
+    $('#btnSaveConfirm').onclick = () => {
+      const name = $('#saveCalcName').value.trim();
+      if (!name){
+        alert('Bitte einen Namen eingeben!');
+        return;
+      }
+      const notes = $('#saveCalcNotes').value.trim();
+      saveCalcToStorage(name, notes);
+      $('#dlgSave').close();
+      alert('Kalkulation gespeichert!');
+    };
+
+    $('#btnSaveCancel').onclick = () => $('#dlgSave').close();
+    $('#dlgSaveClose').onclick = () => $('#dlgSave').close();
+
+    $('#btnLoad').onclick = () => {
+      const calcs = getSavedCalcs();
+      const container = $('#savedListContainer');
+      container.innerHTML = '';
+
+      if (calcs.length === 0){
+        container.innerHTML = '<div class="hint">Keine gespeicherten Kalkulationen</div>';
+      } else {
+        calcs.forEach(c => {
+          const date = new Date(c.date).toLocaleString('de-DE');
+          const item = el('div', {class:'saved-item'},
+            el('div', {class:'saved-item-info', onclick: () => {
+              loadCalcFromStorage(c.id);
+              $('#dlgLoad').close();
+            }},
+              el('div', {class:'saved-item-name'}, c.name),
+              el('div', {class:'saved-item-meta'}, 
+                date + (c.customer ? ` • ${c.customer.name}` : '') + (c.rows ? ` • ${c.rows.length} Zeilen` : '')
+              )
+            ),
+            el('div', {class:'saved-item-actions'},
+              el('button', {class:'btn danger', onclick: (e) => {
+                e.stopPropagation();
+                if (confirm('Wirklich löschen?')){
+                  deleteCalcFromStorage(c.id);
+                  $('#btnLoad').click();
+                }
+              }}, '🗑️')
+            )
+          );
+          container.append(item);
+        });
+      }
+
+      $('#dlgLoad').showModal();
+    };
+
+    $('#dlgLoadClose').onclick = () => $('#dlgLoad').close();
+
+    // ========== Templates ==========
+    function getSavedTemplates(){
+      const stored = localStorage.getItem(TEMPLATES_KEY);
+      if (!stored) return [];
+      try { return JSON.parse(stored); } catch(e){ return []; }
+    }
+
+    function saveTemplate(name, desc, rowData){
+      const templates = getSavedTemplates();
+      const newTemplate = {
+        id: Date.now().toString(),
+        name, desc,
+        row: rowData
+      };
+      templates.push(newTemplate);
+      localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+    }
+
+    function deleteTemplate(id){
+      let templates = getSavedTemplates();
+      templates = templates.filter(t => t.id !== id);
+      localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+    }
+
+    $('#btnSaveTemplate').onclick = () => {
+      if (rows.length === 0){
+        alert('Keine Zeile zum Speichern als Vorlage!');
+        return;
+      }
+      $('#saveTemplateName').value = '';
+      $('#saveTemplateDesc').value = '';
+      $('#dlgSaveTemplate').showModal();
+    };
+
+    $('#btnSaveTemplateConfirm').onclick = () => {
+      const name = $('#saveTemplateName').value.trim();
+      if (!name){
+        alert('Bitte einen Namen eingeben!');
+        return;
+      }
+      const desc = $('#saveTemplateDesc').value.trim();
+      if (rows.length > 0){
+        const {id, groupId, ...rowData} = rows[0];
+        saveTemplate(name, desc, rowData);
+        $('#dlgSaveTemplate').close();
+        alert('Vorlage gespeichert!');
+      }
+    };
+
+    $('#btnSaveTemplateCancel').onclick = () => $('#dlgSaveTemplate').close();
+    $('#dlgSaveTemplateClose').onclick = () => $('#dlgSaveTemplate').close();
+
+    $('#btnAddTemplate').onclick = () => {
+      const templates = getSavedTemplates();
+      const container = $('#templateGridContainer');
+      container.innerHTML = '';
+
+      if (templates.length === 0){
+        container.innerHTML = '<div class="hint">Keine Vorlagen gespeichert</div>';
+      } else {
+        templates.forEach(t => {
+          const card = el('div', {class:'template-card', onclick: () => {
+            addRow(t.row);
+            $('#dlgTemplate').close();
+          }},
+            el('div', {class:'template-card-header'},
+              el('div', {class:'template-card-name'}, t.name),
+              el('button', {class:'btn danger', style:'padding: 4px 8px; height: auto;', onclick: (e) => {
+                e.stopPropagation();
+                if (confirm('Vorlage löschen?')){
+                  deleteTemplate(t.id);
+                  $('#btnAddTemplate').click();
+                }
+              }}, '🗑️')
+            ),
+            el('div', {class:'template-card-desc'}, t.desc || 'Keine Beschreibung')
+          );
+          container.append(card);
+        });
+      }
+
+      $('#dlgTemplate').showModal();
+    };
+
+    $('#dlgTemplateClose').onclick = () => $('#dlgTemplate').close();
+
+    // ========== CSV/Copy/Charts/Proforma (simplified) ==========
+    $('#btnExportCSV').onclick = () => {
+      if (rows.length === 0){
+        alert('Keine Daten zum Exportieren!');
+        return;
+      }
+
+      const headers = ['Service', 'Länge', 'Höhe', 'Breite', 'Gewicht', 'Notiz'];
+      const csvRows = [headers.join(';')];
+
+      rows.forEach(r => {
+        if (r.pieceOnly) return;
+        const row = [
+          r.service,
+          r.len || 0,
+          r.hei || 0,
+          r.wid || 0,
+          r.weight || 0,
+          (r.note || '').replace(/;/g, ',')
+        ];
+        csvRows.push(row.join(';'));
+      });
+
+      const csv = csvRows.join('\n');
+      const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `kalkulation_${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+    };
+
+    $('#btnImportCSV').onclick = () => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.csv';
+      input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          const text = evt.target.result;
+          const lines = text.split('\n').filter(l => l.trim());
+          
+          for (let i = 1; i < lines.length; i++){
+            const parts = lines[i].split(';');
+            if (parts.length < 5) continue;
+
+            const row = {
+              service: parts[0] || 'PAKET',
+              len: parseInt(parts[1]) || 0,
+              hei: parseInt(parts[2]) || 0,
+              wid: parseInt(parts[3]) || 0,
+              weight: parseInt(parts[4]) || 0,
+              note: parts[5] || ''
+            };
+            addRow(row);
+          }
+          alert('CSV importiert!');
+        };
+        reader.readAsText(file);
+      };
+      input.click();
+    };
+
+    $('#btnCopy').onclick = () => {
+      if (rows.length === 0){
+        alert('Keine Daten zum Kopieren!');
+        return;
+      }
+
+      let text = 'PREISKALKULATION\n\n';
+      if (selectedCustomer){
+        text += `Kunde: ${selectedCustomer.name}\n\n`;
+      }
+
+      text += 'Packstücke:\n';
+      rows.forEach((r, idx) => {
+        if (r.pieceOnly) return;
+        text += `${idx+1}. ${r.service} - ${r.weight}kg - ${fmt(r._cost)} (Kosten) → ${fmt(r._sell)} (Verkauf)\n`;
+      });
+
+      text += `\nGesamtkosten: ${$('#sumGross').textContent}\n`;
+      text += `Verkaufspreis: ${$('#sellBruttoVal').textContent}\n`;
+      text += `Gewinnmarge: ${settings.profitMargin || 15}%\n`;
+
+      navigator.clipboard.writeText(text).then(() => {
+        alert('In Zwischenablage kopiert!');
+      });
+    };
+
+    let chartCost, chartServices;
+
+    $('#btnCharts').onclick = () => {
+      const totalNetto = rows.reduce((sum, r) => r.pieceOnly ? sum : sum + (r._cost || 0), 0);
+      const fuelCharge = (totalNetto * settings.fuelPercent) / 100;
+      const tollCount = rows.filter(r => !r.pieceOnly && r.service !== 'ON').length;
+      const mautCharge = totalNetto * (settings.tollPercent / 100) * (tollCount / (rows.filter(r => !r.pieceOnly).length || 1));
+      const totalSell = rows.reduce((sum, r) => r.pieceOnly ? sum : sum + (r._sell || 0), 0);
+      const profit = totalSell - totalNetto;
+
+      $('#statPackages').textContent = rows.filter(r => !r.pieceOnly).length;
+      const totalWeight = rows.reduce((sum, r) => sum + (r.weight || 0), 0);
+      $('#statWeight').textContent = totalWeight + ' kg';
+      
+      const globalMargin = settings.profitMargin || 15;
+      $('#statAvgMargin').textContent = globalMargin.toFixed(1) + '%';
+      
+      const profitMargin = totalSell > 0 ? ((profit / totalSell) * 100).toFixed(1) : 0;
+      $('#statProfitMargin').textContent = profitMargin + '%';
+      $('#statProfitMargin').className = `stat-value profit-indicator ${profit >= 0 ? 'positive' : 'negative'}`;
+
+      if (chartCost) chartCost.destroy();
+      const ctxCost = $('#chartCost').getContext('2d');
+      chartCost = new Chart(ctxCost, {
+        type: 'doughnut',
+        data: {
+          labels: ['Basis', 'Treibstoff', 'Maut', 'Gewinn'],
+          datasets: [{
+            data: [totalNetto, fuelCharge, mautCharge, profit],
+            backgroundColor: ['#5b8cff', '#ffb347', '#ff5b7f', '#29d39a']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' }
+          }
+        }
+      });
+
+      const serviceCounts = {};
+      rows.forEach(r => {
+        if (r.pieceOnly) return;
+        serviceCounts[r.service] = (serviceCounts[r.service] || 0) + 1;
+      });
+
+      if (chartServices) chartServices.destroy();
+      const ctxServices = $('#chartServices').getContext('2d');
+      chartServices = new Chart(ctxServices, {
+        type: 'bar',
+        data: {
+          labels: Object.keys(serviceCounts),
+          datasets: [{
+            label: 'Anzahl Packstücke',
+            data: Object.values(serviceCounts),
+            backgroundColor: '#5b8cff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true }
+          }
+        }
+      });
+
+      $('#dlgCharts').showModal();
+    };
+
+    $('#dlgChartsClose').onclick = () => $('#dlgCharts').close();
+
+    $('#btnProforma').onclick = () => {
+      if (rows.length === 0){
+        alert('Keine Packstücke zum Exportieren!');
+        return;
+      }
+
+      const proformaData = {
+        customer: selectedCustomer,
+        date: new Date().toISOString(),
+        rows: rows.filter(r => !r.pieceOnly).map(r => ({
+          description: `${r.service} - ${r.len}×${r.hei}×${r.wid} cm, ${r.weight} kg`,
+          quantity: 1,
+          price: r._sell || 0,
+          note: r.note || ''
+        })),
+        total: parseFloat($('#sellBruttoVal').textContent.replace(/[^0-9,]/g, '').replace(',', '.'))
+      };
+
+      localStorage.setItem('proformaImport', JSON.stringify(proformaData));
+      
+      if (confirm('Daten für Proforma vorbereitet! Möchten Sie zur Proforma-Seite wechseln?')){
+        window.location.href = 'proforma.html';
+      }
+    };
+
+    function exportPDF(){
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.setFontSize(18);
+      doc.text('Preiskalkulation', 14, 20);
+      
+      if (selectedCustomer){
+        doc.setFontSize(12);
+        doc.text(`Kunde: ${selectedCustomer.name}`, 14, 30);
+      }
+
+      const tableData = rows.filter(r => !r.pieceOnly).map((r, idx) => [
+        idx + 1,
+        r.service,
+        `${r.len}×${r.hei}×${r.wid}`,
+        r.weight,
+        fmt(r._cost),
+        fmt(r._sell),
+        r.note || ''
+      ]);
+
+      doc.autoTable({
+        startY: selectedCustomer ? 35 : 25,
+        head: [['#', 'Service', 'Maße', 'Gew.', 'Kosten', 'Verkauf', 'Notiz']],
+        body: tableData
+      });
+
+      const finalY = doc.lastAutoTable.finalY + 10;
+      doc.text(`Gesamtkosten: ${$('#sumGross').textContent}`, 14, finalY);
+      doc.text(`Verkaufspreis: ${$('#sellBruttoVal').textContent}`, 14, finalY + 7);
+      doc.text(`Gewinnmarge: ${settings.profitMargin || 15}%`, 14, finalY + 14);
+
+      doc.save('kalkulation.pdf');
+    }
+
+    $('#btnExport').onclick = exportPDF;
+
+    // ========== Toolbar Actions ==========
+    $('#btnAdd').onclick = () => { 
+      if (rows.length === 0) addRow(); 
+      else addRow({ pieceOnly: true }); 
+    };
+
+    $('#btnClear').onclick = ()=>{
+      if (confirm('Alle Packstücke löschen?')){
+        rows = [];
+        $('#rows').innerHTML = '';
+        recalcAll();
+      }
+    };
+
+    $('#btnReset').onclick = () => {
+      if (confirm('Einstellungen & Packstücke zurücksetzen?')){
+        localStorage.removeItem(STORAGE_KEY);
+        settings = { ...DEFAULTS };
+        rows = [];
+        $('#rows').innerHTML = '';
+        selectedCustomer = null;
+        $('#customerSelect').value = '';
+        updateCustomerDisplay();
+        syncPills();
+        recalcAll();
+      }
+    };
+
+    $('#btnCalc').onclick = () => recalcAll();
+
+    // ========== Settings Dialog ==========
+    const dlg = $('#dlg');
+    $('#btnSettings').onclick = () => {
+      const f = $('#frm');
+      dlg.showModal();
+      for (const k of Object.keys(DEFAULTS)){
+        const input = f.querySelector(`[name="${k}"]`);
+        if (input) input.value = settings[k];
+      }
+    };
+
+    $('#dlgClose').onclick = () => dlg.close();
+
+    $('#frm').onsubmit = (e) => {
+      e.preventDefault();
+      const data = new FormData(e.target);
+      for (const [k,v] of data.entries()){
+        if (k === 'currencyLocale' || k === 'pkgBrackets') settings[k] = v;
+        else settings[k] = +v;
+      }
+      saveSettings();
+      dlg.close();
+    };
+
+    $('#btnDefaults').onclick = () => {
+      settings = { ...DEFAULTS };
+      saveSettings();
+      const f = $('#frm');
+      for (const k of Object.keys(DEFAULTS)){
+        const input = f.querySelector(`[name="${k}"]`);
+        if (input) input.value = settings[k];
+      }
+    };
+
+    // ========== Theme Init ==========
+    $('#btnTheme').onclick = toggleTheme;
+    applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+
+    // ========== Init ==========
+    refreshCustomerSelect();
+    updateCustomerDisplay();
+    syncPills();
+    addRow();
+  </script>
+</body>
+</html>
