@@ -1,0 +1,25 @@
+node_modules/
+.expo/
+.expo-shared/
+dist/
+web-build/
+.env
+.env.*
+!.env.example
+
+# Native
+ios/
+android/
+
+# Misc
+.DS_Store
+*.log
+npm-debug.*
+yarn-error.log
+yarn-debug.log
+
+# Metro
+.metro-health-check*
+
+# Local env
+.local
