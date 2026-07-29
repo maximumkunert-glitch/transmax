@@ -1,0 +1,216 @@
+/* ===========================================================
+   Transmax Tycoon – Mobile UI
+   =========================================================== */
+:root{
+  --bg:#0b0f1e;
+  --bg2:#121a33;
+  --panel:#141b32;
+  --panel2:#101733;
+  --line:#243059;
+  --text:#e9edff;
+  --muted:#939dc4;
+  --acc:#5b8cff;
+  --acc2:#29d39a;
+  --gold:#ffc94a;
+  --danger:#ff5b7f;
+  --warn:#ffb347;
+  --radius:16px;
+  --safe-top:env(safe-area-inset-top, 0px);
+  --safe-bot:env(safe-area-inset-bottom, 0px);
+}
+
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(900px 600px at 100% -10%, #1d2a5c 0%, transparent 60%),
+    radial-gradient(700px 500px at -10% 10%, #10305c 0%, transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px;
+  overscroll-behavior-y:none;
+  touch-action:manipulation;
+}
+button{font-family:inherit; color:inherit}
+
+/* ---------- Topbar ---------- */
+.topbar{
+  position:sticky; top:0; z-index:20;
+  padding:calc(8px + var(--safe-top)) 14px 8px;
+  background:linear-gradient(180deg, rgba(11,15,30,.97), rgba(11,15,30,.82));
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.tb-row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.tb-cash{display:flex; flex-direction:column; line-height:1.1}
+.tb-cash-val{font-size:22px; font-weight:800; letter-spacing:.2px}
+.tb-rate{font-size:12px; color:var(--acc2); font-weight:700}
+.tb-badges{display:flex; gap:6px}
+.chip{
+  background:#1a2344; border:1px solid var(--line); color:var(--muted);
+  border-radius:999px; padding:4px 9px; font-size:12px; font-weight:700; white-space:nowrap;
+}
+.tb-level{margin-top:8px; gap:8px}
+.lvl{font-size:12px; font-weight:800; color:var(--gold); white-space:nowrap}
+.lvl-next{font-size:11px; color:var(--muted); white-space:nowrap}
+.xpbar{flex:1; height:7px; background:#1b2447; border-radius:99px; overflow:hidden; border:1px solid var(--line)}
+.xpfill{height:100%; width:0%; background:linear-gradient(90deg,#ffc94a,#ff9f43); border-radius:99px; transition:width .25s}
+
+/* ---------- Layout ---------- */
+.view{padding:12px 12px calc(96px + var(--safe-bot)); max-width:760px; margin:0 auto}
+.section-title{
+  display:flex; align-items:center; justify-content:space-between;
+  margin:16px 2px 8px; font-size:13px; font-weight:800; letter-spacing:.6px;
+  text-transform:uppercase; color:var(--muted);
+}
+.section-title:first-child{margin-top:2px}
+
+.card{
+  background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:1px solid var(--line); border-radius:var(--radius);
+  padding:12px; margin-bottom:10px;
+  box-shadow:0 8px 22px rgba(0,0,0,.28);
+}
+.card.tight{padding:10px}
+.card.locked{opacity:.55}
+.row{display:flex; align-items:center; gap:10px}
+.row.between{justify-content:space-between}
+.row.wrap{flex-wrap:wrap}
+.col{display:flex; flex-direction:column}
+.grow{flex:1; min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.tiny{font-size:11px}
+.b{font-weight:800}
+.gold{color:var(--gold)}
+.green{color:var(--acc2)}
+.red{color:var(--danger)}
+.blue{color:var(--acc)}
+.ellipsis{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.right{text-align:right}
+.mt6{margin-top:6px}.mt10{margin-top:10px}
+
+/* KPI Kacheln */
+.kpis{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+.kpi{background:linear-gradient(180deg,#16203f,#111935); border:1px solid var(--line); border-radius:14px; padding:10px 12px}
+.kpi .k{font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.4px}
+.kpi .v{font-size:19px; font-weight:800; margin-top:2px}
+
+/* ---------- Buttons ---------- */
+.btn{
+  border:1px solid var(--line); background:#1a2344; color:var(--text);
+  border-radius:12px; padding:11px 14px; font-weight:800; font-size:14px;
+  cursor:pointer; transition:transform .08s ease, filter .15s ease; display:inline-flex;
+  align-items:center; justify-content:center; gap:8px; min-height:44px;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#6da3ff,#3f6cf0); border-color:#3f6cf0; color:#061131}
+.btn.green{background:linear-gradient(180deg,#4ee5b6,#1fb783); border-color:#1fb783; color:#04241a}
+.btn.gold{background:linear-gradient(180deg,#ffd975,#f5a623); border-color:#f5a623; color:#2a1a05}
+.btn.danger{background:linear-gradient(180deg,#ff8aa2,#f24b72); border-color:#f24b72; color:#26060f}
+.btn.ghost{background:transparent}
+.btn.sm{padding:7px 11px; font-size:13px; min-height:36px; border-radius:10px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.42; pointer-events:none}
+.btnrow{display:flex; gap:8px}
+.btnrow .btn{flex:1}
+
+/* ---------- Fortschritt ---------- */
+.bar{height:8px; background:#1b2447; border-radius:99px; overflow:hidden; border:1px solid var(--line)}
+.bar > i{display:block; height:100%; background:linear-gradient(90deg,#5b8cff,#29d39a); border-radius:99px}
+.bar.warn > i{background:linear-gradient(90deg,#ffb347,#ff5b7f)}
+.bar.slim{height:5px}
+
+/* ---------- Auftrags-/Listenkarten ---------- */
+.tag{
+  display:inline-block; padding:2px 8px; border-radius:8px; font-size:11px; font-weight:800;
+  background:#1d2750; border:1px solid var(--line); color:var(--muted);
+}
+.tag.exp{background:rgba(255,201,74,.16); border-color:#7a5c14; color:var(--gold)}
+.tag.new{background:rgba(41,211,154,.15); border-color:#1b7a5c; color:var(--acc2)}
+.tag.busy{background:rgba(91,140,255,.16); border-color:#31489a; color:#a8c1ff}
+.route{font-weight:800; font-size:15px}
+.pay{font-size:17px; font-weight:900; color:var(--acc2); white-space:nowrap}
+.meta{font-size:12px; color:var(--muted)}
+
+.empty{
+  text-align:center; color:var(--muted); padding:26px 14px; font-size:14px;
+  border:1px dashed var(--line); border-radius:var(--radius);
+}
+
+/* Ticker */
+.ticker{max-height:230px; overflow:auto; -webkit-overflow-scrolling:touch}
+.tick{display:flex; gap:8px; font-size:12.5px; padding:5px 0; border-bottom:1px dashed rgba(255,255,255,.06)}
+.tick:last-child{border-bottom:0}
+.tick .t{color:var(--muted); min-width:42px; font-variant-numeric:tabular-nums}
+
+/* ---------- Tabbar ---------- */
+.tabbar{
+  position:fixed; left:0; right:0; bottom:0; z-index:30;
+  display:grid; grid-template-columns:repeat(5,1fr); gap:2px;
+  padding:6px 6px calc(6px + var(--safe-bot));
+  background:linear-gradient(180deg, rgba(13,18,38,.9), rgba(9,12,26,.99));
+  backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);
+}
+.tab{
+  background:none; border:0; color:var(--muted); font-size:10.5px; font-weight:800;
+  display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 2px;
+  border-radius:12px; cursor:pointer; position:relative;
+}
+.tab span{font-size:19px; line-height:1}
+.tab.active{color:var(--text); background:rgba(91,140,255,.14)}
+.tab .dot{
+  position:absolute; top:4px; right:calc(50% - 20px); width:8px; height:8px;
+  background:var(--acc2); border-radius:99px; box-shadow:0 0 0 2px rgba(9,12,26,.9);
+}
+
+/* ---------- Sheet ---------- */
+/* Wichtig: eigene display-Regeln überstimmen sonst das hidden-Attribut –
+   das unsichtbare Overlay würde dann alle Taps schlucken. */
+[hidden]{display:none !important}
+.sheet-wrap{position:fixed; inset:0; z-index:50; display:flex; align-items:flex-end; justify-content:center}
+.sheet-bg{position:absolute; inset:0; background:rgba(4,7,18,.66); backdrop-filter:blur(2px)}
+.sheet{
+  position:relative; width:100%; max-width:760px;
+  background:linear-gradient(180deg,#182142,#0e1530);
+  border:1px solid var(--line); border-bottom:0;
+  border-radius:22px 22px 0 0; padding:14px 14px calc(18px + var(--safe-bot));
+  max-height:82vh; overflow:auto; -webkit-overflow-scrolling:touch;
+  animation:up .22s ease;
+  box-shadow:0 -12px 40px rgba(0,0,0,.5);
+}
+@keyframes up{from{transform:translateY(24px); opacity:.4}to{transform:none; opacity:1}}
+.sheet h3{margin:2px 0 10px; font-size:18px}
+.grab{width:42px; height:4px; background:#2c3766; border-radius:99px; margin:0 auto 12px}
+
+/* ---------- Toasts ---------- */
+.toasts{position:fixed; left:0; right:0; top:calc(72px + var(--safe-top)); z-index:60; display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:none}
+.toast{
+  background:rgba(20,28,58,.96); border:1px solid var(--line); color:var(--text);
+  padding:9px 14px; border-radius:999px; font-size:13px; font-weight:700;
+  box-shadow:0 8px 24px rgba(0,0,0,.4); animation:pop .25s ease;
+  max-width:92vw; text-align:center;
+}
+.toast.good{border-color:#1fb783; color:#b6ffe6}
+.toast.bad{border-color:#f24b72; color:#ffc2d0}
+.toast.info{border-color:#3f6cf0; color:#c9d9ff}
+@keyframes pop{from{transform:translateY(-8px) scale(.96); opacity:0}to{transform:none; opacity:1}}
+
+/* Verkaufsliste im Shop */
+.shopitem{display:flex; gap:10px; align-items:center}
+.veh-ico{
+  width:44px; height:44px; flex:0 0 44px; display:flex; align-items:center; justify-content:center;
+  font-size:24px; background:#1b2447; border:1px solid var(--line); border-radius:12px;
+}
+.stats{display:flex; gap:10px; flex-wrap:wrap; margin-top:3px}
+.stats span{font-size:11.5px; color:var(--muted)}
+
+hr.sep{border:0; border-top:1px solid var(--line); margin:12px 0}
+
+input.txt{
+  width:100%; background:#0e1533; border:1px solid var(--line); color:var(--text);
+  border-radius:10px; padding:10px 12px; font-size:13px; font-family:ui-monospace,monospace;
+}
