@@ -1090,7 +1090,10 @@
       }
     });
 
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    // Im Web: Service Worker für Offline-Betrieb. In der Android-App (Capacitor)
+    // nicht – dort liegen die Dateien ohnehin lokal, und der Cache-first-Worker
+    // würde nach einem App-Update noch die alten Dateien ausliefern.
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
   }

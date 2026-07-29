@@ -1,0 +1,12 @@
+{
+  "appId": "de.transmax.tycoon",
+  "appName": "Transmax Tycoon",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0b0f1e"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Transmax Tycoon</string>
+    <string name="title_activity_main">Transmax Tycoon</string>
+    <string name="package_name">de.transmax.tycoon</string>
+    <string name="custom_url_scheme">de.transmax.tycoon</string>
+</resources>

@@ -1,0 +1,25 @@
+{
+  "name": "transmax-tycoon-android",
+  "version": "1.0.0",
+  "description": "Android-Verpackung von Transmax Tycoon (Capacitor)",
+  "scripts": {
+    "sync": "node scripts/sync-web.mjs && cap sync android",
+    "icons": "node scripts/make-icons.mjs",
+    "apk": "npm run sync && cd android && ./gradlew assembleDebug",
+    "aab": "npm run sync && cd android && ./gradlew bundleRelease",
+    "apk:release": "npm run sync && cd android && ./gradlew assembleRelease"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/android": "^8.4.2",
+    "@capacitor/app": "^8.1.1",
+    "@capacitor/core": "^8.4.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.4.2"
+  },
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,16 @@
+node_modules/
+www/
+
+# Signaturmaterial gehört NIEMALS ins Repo
+keystore.properties
+*.jks
+*.keystore
+
+# Build-Artefakte
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
+*.apk
+*.aab
